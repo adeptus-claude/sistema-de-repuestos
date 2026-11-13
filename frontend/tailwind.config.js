@@ -83,8 +83,8 @@ export default {
         'currency-lg': ['20px', { lineHeight: '26px', fontWeight: '700' }],
       },
       borderRadius: {
-        DEFAULT: '0.25rem',
-        sm: '0.125rem',
+        DEFAULT: '0.375rem',
+        sm: '0.25rem',
         md: '0.375rem',
         lg: '0.5rem',
         xl: '0.75rem',
@@ -103,6 +103,7 @@ export default {
         'space-xl': '2rem',
       },
       boxShadow: {
+        xs: '0 1px 2px 0 rgba(15,23,42,0.06)',
         level2: '0 4px 12px -2px rgba(15,23,42,0.08), 0 2px 6px -1px rgba(15,23,42,0.04)',
         level3: '0 20px 25px -5px rgba(15,23,42,0.15), 0 8px 10px -6px rgba(15,23,42,0.08)',
       },

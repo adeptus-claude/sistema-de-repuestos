@@ -25,7 +25,7 @@ const TONOS_BADGE = {
 }
 
 export function Badge({ tono = 'neutro', children, className = '' }) {
-  const clases = `inline-flex items-center gap-1 border px-1.5 py-0.5 rounded font-label-sm text-label-sm uppercase tracking-wider ${TONOS_BADGE[tono] || TONOS_BADGE.neutro} ${className}`
+  const clases = `inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap border px-2 py-0.5 rounded-md font-label-sm text-label-sm uppercase tracking-wider ${TONOS_BADGE[tono] || TONOS_BADGE.neutro} ${className}`
   if (sinMovimiento()) return <span className={clases}>{children}</span>
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -44,15 +44,12 @@ export function Badge({ tono = 'neutro', children, className = '' }) {
 }
 
 const VARIANTES_BOTON = {
-  primary:
-    'bg-primary-container text-on-primary hover:bg-primary disabled:bg-outline-variant disabled:text-outline',
+  primary: 'bg-primary-container text-on-primary shadow-xs hover:bg-primary',
   secondary:
-    'bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low disabled:text-outline',
-  ghost:
-    'bg-transparent text-on-surface-variant hover:bg-surface-container-low disabled:text-outline',
-  danger: 'bg-error text-on-error hover:bg-[#8f1414] disabled:bg-outline-variant',
-  success:
-    'bg-tertiary-container text-on-tertiary hover:bg-tertiary disabled:bg-outline-variant',
+    'bg-surface-container-lowest text-on-surface border border-outline-variant shadow-xs hover:bg-surface-container-low',
+  ghost: 'bg-transparent text-on-surface-variant hover:bg-surface-container-low',
+  danger: 'bg-error text-on-error shadow-xs hover:bg-[#8f1414]',
+  success: 'bg-tertiary-container text-on-tertiary shadow-xs hover:bg-tertiary',
 }
 
 export function Button({
@@ -63,7 +60,7 @@ export function Button({
   type = 'button',
   ...rest
 }) {
-  const clases = `inline-flex items-center justify-center gap-space-xs h-9 px-space-md rounded font-label-md text-label-md transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-fixed-dim focus-visible:ring-offset-1 ${VARIANTES_BOTON[variant]} ${className}`
+  const clases = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 px-4 rounded-md font-label-md text-label-md transition-all outline-none disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
   if (sinMovimiento()) {
     return (
       <button type={type} className={clases} {...rest}>
@@ -89,7 +86,7 @@ export function Button({
 export function Card({ children, className = '', padded = true }) {
   return (
     <section
-      className={`bg-surface-container-lowest border border-outline-variant/60 rounded-lg ${padded ? 'p-space-lg' : ''} ${className}`}
+      className={`bg-surface-container-lowest border border-outline-variant/70 rounded-xl shadow-sm ${padded ? 'p-space-lg' : ''} ${className}`}
     >
       {children}
     </section>
@@ -135,7 +132,7 @@ export function Field({ label, hint, error, required, children, className = '' }
 }
 
 const CLASES_CONTROL =
-  'h-9 w-full px-space-md bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-[3px] focus:ring-primary-container/15 transition-all disabled:bg-surface-container-low disabled:text-outline'
+  'h-9 w-full min-w-0 px-3 bg-surface-container-lowest border border-outline-variant rounded-md shadow-xs font-body-md text-body-md text-on-surface placeholder:text-outline outline-none transition-[color,box-shadow,border-color] focus-visible:border-primary-container focus-visible:ring-[3px] focus-visible:ring-primary-container/25 disabled:pointer-events-none disabled:opacity-50'
 
 export function Input({ className = '', ...rest }) {
   return <input className={`${CLASES_CONTROL} ${className}`} {...rest} />
@@ -176,21 +173,28 @@ export function EmptyState({ icon = 'inbox', titulo, detalle, action }) {
 
 export function Table({ columnas, children, className = '', bodyRef }) {
   return (
-    <div className={`overflow-x-auto ${className}`}>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="bg-surface border-b border-outline-variant">
+    <div
+      className={`relative w-full overflow-x-auto [scrollbar-width:thin] ${className}`}
+      tabIndex={0}
+      role="region"
+      aria-label="Tabla desplazable"
+    >
+      <table className="w-full caption-bottom border-collapse">
+        <thead className="[&_tr]:border-b [&_tr]:border-outline-variant">
+          <tr>
             {columnas.map((c) => (
               <th
                 key={c.key || c.label}
-                className={`px-space-md py-space-sm text-left font-label-md text-label-md uppercase tracking-wider text-secondary whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''}`}
+                className={`h-10 px-space-sm text-left align-middle font-label-md text-label-md uppercase tracking-wider text-secondary whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''}`}
               >
                 {c.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody ref={bodyRef}>{children}</tbody>
+        <tbody ref={bodyRef} className="[&_tr:last-child]:border-0">
+          {children}
+        </tbody>
       </table>
     </div>
   )
@@ -199,7 +203,7 @@ export function Table({ columnas, children, className = '', bodyRef }) {
 export function Td({ children, align, className = '' }) {
   return (
     <td
-      className={`px-space-md py-space-sm font-body-md text-body-md text-on-surface align-middle ${align === 'right' ? 'text-right' : ''} ${className}`}
+      className={`px-space-sm py-space-sm font-body-md text-body-md text-on-surface align-middle whitespace-nowrap ${align === 'right' ? 'text-right' : ''} ${className}`}
     >
       {children}
     </td>
@@ -210,7 +214,7 @@ export function Tr({ children, onClick, className = '' }) {
   return (
     <tr
       onClick={onClick}
-      className={`border-b border-outline-variant/60 last:border-0 ${onClick ? 'cursor-pointer hover:bg-surface-container-low' : ''} ${className}`}
+      className={`border-b border-outline-variant/60 transition-colors ${onClick ? 'cursor-pointer hover:bg-surface-container-low' : ''} ${className}`}
     >
       {children}
     </tr>
@@ -240,7 +244,7 @@ export function Modal({ abierto, onClose, titulo, children, footer, ancho = 'max
       transition={{ duration: 0.15 }}
     >
       <motion.div
-        className={`w-full ${ancho} bg-surface-container-lowest rounded-lg shadow-level3 overflow-hidden`}
+        className={`w-full ${ancho} bg-surface-container-lowest rounded-xl border border-outline-variant/70 shadow-level3 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
         initial={quieto ? false : { opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -281,7 +285,7 @@ export function Alerta({ tono = 'aviso', titulo, children, action }) {
   const iconos = { exito: 'check_circle', aviso: 'priority_high', error: 'error', info: 'info' }
   return (
     <div
-      className={`flex items-start justify-between gap-space-md border rounded-lg p-space-md ${estilos[tono]}`}
+      className={`flex items-start justify-between gap-space-md border rounded-xl p-space-md ${estilos[tono]}`}
       role={tono === 'error' ? 'alert' : 'status'}
     >
       <div className="flex items-start gap-space-sm">

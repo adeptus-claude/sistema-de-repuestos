@@ -158,7 +158,6 @@ export default function Solicitudes() {
               { label: pestania === 'recibidas' ? 'Comprador' : 'Vendedor' },
               { label: 'Cant.', align: 'right' },
               { label: 'Referencia', align: 'right' },
-              { label: 'Entrega' },
               { label: 'Estado' },
               { label: 'Acciones', align: 'right' },
             ]}
@@ -180,7 +179,7 @@ export default function Solicitudes() {
                     <span className="flex items-center gap-space-sm">
                       <Thumb categoriaId={pub?.categoriaId} size={36} />
                       <span className="min-w-0">
-                        <span className="block font-label-md text-label-md truncate max-w-[14rem]">
+                        <span className="block font-label-md text-label-md truncate max-w-[12rem]">
                           {pub?.nombre}
                         </span>
                         <span className="block font-label-sm text-label-sm text-outline tnum">
@@ -190,8 +189,10 @@ export default function Solicitudes() {
                     </span>
                   </Td>
                   <Td>
-                    <span className="block font-body-sm text-body-sm">{otro?.nombreCorto}</span>
-                    <span className="block font-label-sm text-label-sm text-outline">
+                    <span className="block font-body-sm text-body-sm truncate max-w-[12rem]">
+                      {otro?.nombreCorto}
+                    </span>
+                    <span className="block font-label-sm text-label-sm text-outline truncate max-w-[12rem]">
                       {otro?.taller}
                     </span>
                   </Td>
@@ -202,15 +203,14 @@ export default function Solicitudes() {
                     {bs((pub?.precio || 0) * s.cantidad)}
                   </Td>
                   <Td>
-                    <Badge tono="info">{ETIQUETA_ENTREGA[s.modalidadEntrega]}</Badge>
-                  </Td>
-                  <Td>
-                    <Badge tono={tonoEstado(s.estado)}>{ETIQUETA_SOLICITUD[s.estado]}</Badge>
-                    {s.entrega && (
-                      <span className="block font-label-sm text-label-sm text-outline mt-1">
-                        {ETIQUETA_OPERACION[s.entrega]}
+                    <span className="flex flex-col items-start gap-1">
+                      <Badge tono={tonoEstado(s.estado)}>{ETIQUETA_SOLICITUD[s.estado]}</Badge>
+                      <span className="font-label-sm text-label-sm text-outline">
+                        {s.entrega
+                          ? ETIQUETA_OPERACION[s.entrega]
+                          : ETIQUETA_ENTREGA[s.modalidadEntrega]}
                       </span>
-                    )}
+                    </span>
                   </Td>
                   <Td align="right">
                     {pestania === 'recibidas' && s.estado === 'pendiente' ? (

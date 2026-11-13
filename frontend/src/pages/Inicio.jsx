@@ -15,7 +15,7 @@ import {
   Thumb,
   Tr,
 } from '../components/ui'
-import { bs, ETIQUETA_ENTREGA, ETIQUETA_SOLICITUD, fechaHora, tonoEstado } from '../lib/format'
+import { bs, ETIQUETA_ENTREGA, fechaHora, plural, tonoEstado } from '../lib/format'
 
 export default function Inicio() {
   const navigate = useNavigate()
@@ -58,13 +58,19 @@ export default function Inicio() {
       <PageHeader
         titulo={`Buen día, ${usuario?.nombres}`}
         descripcion={
-          <span className="flex items-center gap-space-xs flex-wrap">
-            <Icon name="store" size={18} className="text-primary" />
-            <span className="font-semibold text-on-surface">{usuario?.taller}</span>
-            <span className="text-outline">•</span>
-            <span>{usuario?.direccion}</span>
-            <span className="text-outline">•</span>
-            <span>{zonaPorId(usuario?.zonaId)?.nombre}</span>
+          <span className="flex items-center gap-x-space-sm gap-y-space-xs flex-wrap">
+            <span className="flex items-center gap-space-xs font-semibold text-on-surface">
+              <Icon name="store" size={18} className="text-primary" />
+              {usuario?.taller}
+            </span>
+            <span className="flex items-center gap-space-xs">
+              <Icon name="location_on" size={16} className="text-outline" />
+              {usuario?.direccion}
+            </span>
+            <span className="flex items-center gap-space-xs">
+              <Icon name="distance" size={16} className="text-outline" />
+              {zonaPorId(usuario?.zonaId)?.nombre}
+            </span>
           </span>
         }
         acciones={
@@ -85,7 +91,7 @@ export default function Inicio() {
       {recibidasPendientes.length > 0 && (
         <Alerta
           tono="aviso"
-          titulo={`${recibidasPendientes.length} solicitud${recibidasPendientes.length === 1 ? '' : 'es'} esperando tu respuesta`}
+          titulo={`${plural(recibidasPendientes.length, 'solicitud', 'solicitudes')} esperando tu respuesta`}
           action={
             <Button variant="secondary" onClick={() => navigate('/solicitudes')}>
               Revisar
@@ -102,7 +108,7 @@ export default function Inicio() {
           etiqueta="Unidades disponibles"
           valor={unidades}
           tono="exito"
-          hint={`${misPublicaciones.length} publicaciones`}
+          hint={plural(misPublicaciones.length, 'publicación', 'publicaciones')}
         />
         <Stat
           icon="lock_clock"
@@ -116,16 +122,17 @@ export default function Inicio() {
           etiqueta="Solicitudes pendientes"
           valor={recibidasPendientes.length}
           tono={recibidasPendientes.length ? 'aviso' : 'neutro'}
-          hint={(() => {
-            const n = misEnviadas.filter((s) => s.estado === 'pendiente').length
-            return `${n} ${n === 1 ? 'enviada' : 'enviadas'} por ti`
-          })()}
+          hint={`${plural(
+            misEnviadas.filter((s) => s.estado === 'pendiente').length,
+            'enviada',
+            'enviadas',
+          )} por ti`}
         />
         <Stat
           icon="payments"
           etiqueta="Ventas registradas"
           valor={bs(totalVendido)}
-          hint={`${ventas.length} operaciones finalizadas`}
+          hint={`${plural(ventas.length, 'operación finalizada', 'operaciones finalizadas')}`}
         />
       </div>
 
@@ -273,20 +280,22 @@ export default function Inicio() {
             </div>
             <ul className="divide-y divide-outline-variant/60">
               {misNotificaciones.slice(0, 4).map((n) => (
-                <li key={n.id} className="px-space-lg py-space-md">
-                  <div className="flex items-start gap-space-sm">
-                    {!n.leida && (
-                      <span className="w-2 h-2 rounded-full bg-primary-container mt-1.5 shrink-0" />
-                    )}
-                    <div className={n.leida ? 'pl-[14px]' : ''}>
-                      <p className="font-label-md text-label-md text-on-surface">{n.titulo}</p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        {n.detalle}
-                      </p>
-                      <p className="font-label-sm text-label-sm text-outline mt-1">
-                        {fechaHora(n.fecha)}
-                      </p>
-                    </div>
+                <li
+                  key={n.id}
+                  className="grid grid-cols-[0.5rem_1fr] gap-x-space-sm px-space-lg py-space-md"
+                >
+                  <span
+                    className={`w-2 h-2 mt-1.5 rounded-full ${n.leida ? 'bg-transparent' : 'bg-primary-container'}`}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="font-label-md text-label-md text-on-surface">{n.titulo}</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                      {n.detalle}
+                    </p>
+                    <p className="font-label-sm text-label-sm text-outline mt-1">
+                      {fechaHora(n.fecha)}
+                    </p>
                   </div>
                 </li>
               ))}
@@ -389,8 +398,8 @@ export default function Inicio() {
           <div className="px-space-lg py-space-md border-t border-outline-variant">
             <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
               <Icon name="info" size={16} className="text-primary" />
-              {agotadas} publicación{agotadas === 1 ? '' : 'es'} sin unidades disponibles. Actualiza
-              la cantidad para volver a recibir solicitudes.
+              {plural(agotadas, 'publicación', 'publicaciones')} sin unidades disponibles.
+              Actualiza la cantidad para volver a recibir solicitudes.
             </p>
           </div>
         )}

@@ -108,11 +108,9 @@ export default function Operaciones() {
             columnas={[
               { label: 'Código' },
               { label: 'Repuesto' },
-              { label: 'Rol' },
               { label: 'Contraparte' },
               { label: 'Cant.', align: 'right' },
               { label: 'Total ref.', align: 'right' },
-              { label: 'Entrega' },
               { label: 'Estado' },
               { label: '' },
             ]}
@@ -132,20 +130,24 @@ export default function Operaciones() {
                   <Td>
                     <span className="flex items-center gap-space-sm">
                       <Thumb categoriaId={pub?.categoriaId} size={36} />
-                      <span className="block font-label-md text-label-md truncate max-w-[14rem]">
+                      <span className="block font-label-md text-label-md truncate max-w-[12rem]">
                         {o.skuNombre}
                       </span>
                     </span>
                   </Td>
                   <Td>
-                    <Badge tono={soyVendedor ? 'info' : 'neutro'}>
-                      {soyVendedor ? 'Venta' : 'Compra'}
-                    </Badge>
-                  </Td>
-                  <Td>
-                    <span className="block font-body-sm text-body-sm">{otro?.nombreCorto}</span>
-                    <span className="block font-label-sm text-label-sm text-outline">
-                      {otro?.taller}
+                    <span className="flex items-center gap-space-sm">
+                      <Badge tono={soyVendedor ? 'info' : 'neutro'}>
+                        {soyVendedor ? 'Venta' : 'Compra'}
+                      </Badge>
+                      <span className="min-w-0">
+                        <span className="block font-body-sm text-body-sm truncate max-w-[11rem]">
+                          {otro?.nombreCorto}
+                        </span>
+                        <span className="block font-label-sm text-label-sm text-outline truncate max-w-[11rem]">
+                          {otro?.taller}
+                        </span>
+                      </span>
                     </span>
                   </Td>
                   <Td align="right" className="tnum font-semibold">
@@ -155,12 +157,12 @@ export default function Operaciones() {
                     {bs(o.cantidad * o.precioPublicado)}
                   </Td>
                   <Td>
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      {ETIQUETA_ENTREGA[o.modalidadEntrega]}
+                    <span className="flex flex-col items-start gap-1">
+                      <Badge tono={tonoEstado(o.estado)}>{ETIQUETA_OPERACION[o.estado]}</Badge>
+                      <span className="font-label-sm text-label-sm text-outline">
+                        {ETIQUETA_ENTREGA[o.modalidadEntrega]}
+                      </span>
                     </span>
-                  </Td>
-                  <Td>
-                    <Badge tono={tonoEstado(o.estado)}>{ETIQUETA_OPERACION[o.estado]}</Badge>
                   </Td>
                   <Td align="right">
                     <Icon name="chevron_right" size={20} className="text-outline" />

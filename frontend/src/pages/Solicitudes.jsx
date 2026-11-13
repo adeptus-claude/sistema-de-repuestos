@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { useNavigate } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
@@ -40,6 +41,7 @@ export default function Solicitudes() {
   const [estado, setEstado] = useState('')
   const [confirmando, setConfirmando] = useState(null) // { solicitud, decision }
   const [error, setError] = useState('')
+  const [cuerpo] = useAutoAnimate()
 
   const recibidas = useMemo(
     () =>
@@ -149,6 +151,7 @@ export default function Solicitudes() {
           />
         ) : (
           <Table
+            bodyRef={cuerpo}
             columnas={[
               { label: 'Código' },
               { label: 'Repuesto' },

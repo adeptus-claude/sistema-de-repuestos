@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { useNavigate } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
@@ -45,6 +46,7 @@ export default function MiInventario() {
   const [estado, setEstado] = useState('')
   const [editandoStock, setEditandoStock] = useState(null)
   const [nuevaCantidad, setNuevaCantidad] = useState(0)
+  const [cuerpo] = useAutoAnimate()
 
   const mias = useMemo(
     () => publicaciones.filter((p) => p.tecnicoId === usuarioId),
@@ -176,6 +178,7 @@ export default function MiInventario() {
           />
         ) : (
           <Table
+            bodyRef={cuerpo}
             columnas={[
               { label: 'Repuesto' },
               { label: 'Categoría' },

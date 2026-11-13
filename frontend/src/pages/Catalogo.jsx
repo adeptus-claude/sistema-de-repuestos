@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
@@ -47,6 +48,7 @@ export default function Catalogo() {
     q: params.get('q') || '',
   })
   const [orden, setOrden] = useState('cercania')
+  const [grilla] = useAutoAnimate()
 
   const set = (k, v) =>
     setFiltros((f) => ({ ...f, [k]: v, ...(k === 'marca' ? { modelo: '' } : {}) }))
@@ -233,7 +235,10 @@ export default function Catalogo() {
           />
         </Card>
       ) : (
-        <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div
+          ref={grilla}
+          className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        >
           {resultados.map((p) => {
             const libres = disponibles(p)
             const est = estadoPublicacion(p)

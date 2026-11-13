@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { useNavigate } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import { Badge, Button, Card, EmptyState, Icon, PageHeader } from '../components/ui'
@@ -24,6 +25,7 @@ export default function Notificaciones() {
   const navigate = useNavigate()
   const { misNotificaciones, noLeidas, marcarLeida, marcarTodasLeidas } = useDemo()
   const [filtro, setFiltro] = useState('todas')
+  const [avisos] = useAutoAnimate()
 
   const lista =
     filtro === 'no_leidas' ? misNotificaciones.filter((n) => !n.leida) : misNotificaciones
@@ -79,7 +81,7 @@ export default function Notificaciones() {
             detalle="Aquí aparecerán los avisos cuando recibas solicitudes o cambie el estado de una operación."
           />
         ) : (
-          <ul className="divide-y divide-outline-variant/60">
+          <ul ref={avisos} className="divide-y divide-outline-variant/60">
             {lista.map((n) => {
               const meta = ICONO[n.tipo] || { i: 'notifications', tono: 'info' }
               return (

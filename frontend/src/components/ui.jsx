@@ -1,4 +1,7 @@
 import { useEffect } from 'react'
+import NumberFlow from '@number-flow/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { sinMovimiento } from '../lib/movimiento'
 
 /** Icono de Material Symbols. */
 export function Icon({ name, size = 18, fill = false, className = '' }) {
@@ -22,12 +25,21 @@ const TONOS_BADGE = {
 }
 
 export function Badge({ tono = 'neutro', children, className = '' }) {
+  const clases = `inline-flex items-center gap-1 border px-1.5 py-0.5 rounded font-label-sm text-label-sm uppercase tracking-wider ${TONOS_BADGE[tono] || TONOS_BADGE.neutro} ${className}`
+  if (sinMovimiento()) return <span className={clases}>{children}</span>
   return (
-    <span
-      className={`inline-flex items-center gap-1 border px-1.5 py-0.5 rounded font-label-sm text-label-sm uppercase tracking-wider ${TONOS_BADGE[tono] || TONOS_BADGE.neutro} ${className}`}
-    >
-      {children}
-    </span>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={`${tono}-${children}`}
+        initial={{ opacity: 0, scale: 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.92 }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+        className={clases}
+      >
+        {children}
+      </motion.span>
+    </AnimatePresence>
   )
 }
 
@@ -51,15 +63,26 @@ export function Button({
   type = 'button',
   ...rest
 }) {
+  const clases = `inline-flex items-center justify-center gap-space-xs h-9 px-space-md rounded font-label-md text-label-md transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-fixed-dim focus-visible:ring-offset-1 ${VARIANTES_BOTON[variant]} ${className}`
+  if (sinMovimiento()) {
+    return (
+      <button type={type} className={clases} {...rest}>
+        {icon && <Icon name={icon} size={18} />}
+        {children}
+      </button>
+    )
+  }
   return (
-    <button
+    <motion.button
       type={type}
-      className={`inline-flex items-center justify-center gap-space-xs h-9 px-space-md rounded font-label-md text-label-md transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-fixed-dim focus-visible:ring-offset-1 ${VARIANTES_BOTON[variant]} ${className}`}
+      className={clases}
+      whileTap={rest.disabled ? undefined : { scale: 0.97 }}
+      transition={{ duration: 0.1 }}
       {...rest}
     >
       {icon && <Icon name={icon} size={18} />}
       {children}
-    </button>
+    </motion.button>
   )
 }
 
@@ -151,7 +174,7 @@ export function EmptyState({ icon = 'inbox', titulo, detalle, action }) {
   )
 }
 
-export function Table({ columnas, children, className = '' }) {
+export function Table({ columnas, children, className = '', bodyRef }) {
   return (
     <div className={`overflow-x-auto ${className}`}>
       <table className="w-full border-collapse">
@@ -167,7 +190,7 @@ export function Table({ columnas, children, className = '' }) {
             ))}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody ref={bodyRef}>{children}</tbody>
       </table>
     </div>
   )
@@ -202,17 +225,27 @@ export function Modal({ abierto, onClose, titulo, children, footer, ancho = 'max
     return () => window.removeEventListener('keydown', onKey)
   }, [abierto, onClose])
 
-  if (!abierto) return null
+  const quieto = sinMovimiento()
   return (
-    <div
+    <AnimatePresence>
+      {abierto && (
+    <motion.div
       className="fixed inset-0 z-[100] flex items-center justify-center p-margin bg-[#0f172a]/60"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
+      initial={quieto ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={quieto ? undefined : { opacity: 0 }}
+      transition={{ duration: 0.15 }}
     >
-      <div
+      <motion.div
         className={`w-full ${ancho} bg-surface-container-lowest rounded-lg shadow-level3 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
+        initial={quieto ? false : { opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={quieto ? undefined : { opacity: 0, scale: 0.98, y: 6 }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       >
         <header className="flex items-center justify-between gap-space-md px-space-lg h-14 bg-inverse-surface text-inverse-on-surface">
           <h2 className="font-headline-md text-headline-md">{titulo}</h2>
@@ -231,8 +264,10 @@ export function Modal({ abierto, onClose, titulo, children, footer, ancho = 'max
             {footer}
           </footer>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -327,7 +362,9 @@ export function Stat({ icon, etiqueta, valor, tono = 'neutro', hint }) {
           <p className="font-label-md text-label-md uppercase tracking-wider text-secondary truncate">
             {etiqueta}
           </p>
-          <p className="font-headline-lg text-headline-lg text-on-surface tnum">{valor}</p>
+          <p className="font-headline-lg text-headline-lg text-on-surface tnum">
+            {typeof valor === 'number' ? <NumberFlow value={valor} /> : valor}
+          </p>
           {hint && (
             <p className="font-body-sm text-body-sm text-on-surface-variant truncate">{hint}</p>
           )}

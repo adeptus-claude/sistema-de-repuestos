@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import {
   CATEGORIAS,
   MARCAS,
@@ -74,7 +75,6 @@ export function DemoProvider({ children }) {
   const [notificaciones, setNotificaciones] = useState(
     guardado?.notificaciones || NOTIFICACIONES,
   )
-  const [avisos, setAvisos] = useState([])
 
   const usuario = useMemo(
     () => TECNICOS.find((t) => t.id === usuarioId) || null,
@@ -98,15 +98,9 @@ export function DemoProvider({ children }) {
   )
 
   const aviso = useCallback((texto, tono = 'exito') => {
-    const id = `av-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`
-    setAvisos((prev) => [...prev, { id, texto, tono }])
-    setTimeout(() => setAvisos((prev) => prev.filter((a) => a.id !== id)), 4500)
+    const emisor = { exito: toast.success, aviso: toast.warning, error: toast.error }
+    ;(emisor[tono] || toast)(texto)
   }, [])
-
-  const cerrarAviso = useCallback(
-    (id) => setAvisos((prev) => prev.filter((a) => a.id !== id)),
-    [],
-  )
 
   const notificar = useCallback((usuarioDestino, tipo, titulo, detalle, refs = {}) => {
     setNotificaciones((prev) => [
@@ -469,7 +463,6 @@ export function DemoProvider({ children }) {
     operaciones,
     misNotificaciones,
     noLeidas,
-    avisos,
     // consultas
     tecnicoPorId,
     zonaPorId,
@@ -492,7 +485,6 @@ export function DemoProvider({ children }) {
     marcarTodasLeidas,
     reiniciarDemo,
     aviso,
-    cerrarAviso,
   }
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>

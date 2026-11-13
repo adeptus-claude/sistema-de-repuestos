@@ -78,9 +78,32 @@ export default function Login() {
           </ul>
         </div>
 
-        <p className="font-label-sm text-label-sm text-inverse-on-surface/50 uppercase tracking-wider">
-          Proyecto académico · Versión de demostración con datos ficticios
-        </p>
+        <div className="flex flex-col gap-space-xs">
+          <p className="font-label-sm text-label-sm text-inverse-on-surface/50 uppercase tracking-wider">
+            Proyecto académico · Versión de demostración con datos ficticios
+          </p>
+          <p className="font-label-sm text-label-sm text-inverse-on-surface/40">
+            Modelo 3D «Samsung Galaxy S21 Ultra» de{' '}
+            <a
+              href="https://sketchfab.com/DatSketch"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-inverse-on-surface/70"
+            >
+              DatSketch
+            </a>
+            , bajo licencia{' '}
+            <a
+              href="http://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-inverse-on-surface/70"
+            >
+              CC BY 4.0
+            </a>
+            .
+          </p>
+        </div>
       </div>
 
       {/* Formulario */}

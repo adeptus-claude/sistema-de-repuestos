@@ -22,7 +22,11 @@ export default function Celular3D() {
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       <div
-        className="absolute w-56 h-56 rounded-full bg-primary-container/25 blur-3xl"
+        className="absolute w-[22rem] h-[22rem] rounded-full bg-primary-container/55 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute w-52 h-52 rounded-full bg-inverse-primary/30 blur-2xl"
         aria-hidden="true"
       />
 
@@ -30,15 +34,15 @@ export default function Celular3D() {
         <div className={`w-full h-full ${quieto ? '' : 'flotando'}`}>
           <model-viewer
             src="/celular.glb"
-            alt="Modelo tridimensional de un teléfono celular"
+            alt="Modelo tridimensional de un teléfono Samsung Galaxy S21 Ultra"
             camera-controls=""
             touch-action="pan-y"
-            camera-orbit="-28deg 74deg auto"
+            camera-orbit="-32deg 72deg auto"
             min-camera-orbit="auto 20deg auto"
             max-camera-orbit="auto 140deg auto"
             interaction-prompt="none"
             environment-image="neutral"
-            exposure="1.15"
+            exposure="1.9"
             shadow-intensity="0.9"
             shadow-softness="0.8"
             disable-tap=""

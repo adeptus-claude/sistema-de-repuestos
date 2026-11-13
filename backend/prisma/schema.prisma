@@ -1,0 +1,174 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  tecnico
+  admin
+}
+
+enum EstadoUsuario {
+  activo
+  suspendido
+}
+
+enum EstadoPublicacion {
+  activa
+  inactiva
+}
+
+enum ModalidadEntrega {
+  presencial
+  envio
+}
+
+enum EstadoSolicitud {
+  pendiente
+  aceptada
+  rechazada
+  cancelada
+}
+
+enum EstadoEntrega {
+  pendiente_entrega
+  en_proceso
+  finalizada
+  no_concretada
+}
+
+model Zona {
+  id       String @id @default(uuid())
+  nombre   String
+  ciudad   String
+  tecnicos Tecnico[]
+}
+
+model Categoria {
+  id            String @id @default(uuid())
+  nombre        String
+  publicaciones Publicacion[]
+}
+
+model Usuario {
+  id           String        @id @default(uuid())
+  correo       String        @unique
+  passwordHash String
+  rol          Rol           @default(tecnico)
+  estado       EstadoUsuario @default(activo)
+  creadoEn     DateTime      @default(now())
+
+  tecnico Tecnico?
+}
+
+model Tecnico {
+  id          String  @id @default(uuid())
+  usuarioId   String  @unique
+  usuario     Usuario @relation(fields: [usuarioId], references: [id])
+  nombres     String
+  apellidos   String
+  nombreCorto String
+  celular     String
+  taller      String
+  direccion   String
+  zonaId      String
+  zona        Zona    @relation(fields: [zonaId], references: [id])
+  lat         Float
+  lng         Float
+  horario     String
+
+  publicaciones     Publicacion[]
+  solicitudesCompra Solicitud[]    @relation("Comprador")
+  solicitudesVenta  Solicitud[]    @relation("Vendedor")
+  operacionesCompra Operacion[]    @relation("OperacionComprador")
+  operacionesVenta  Operacion[]    @relation("OperacionVendedor")
+  notificaciones    Notificacion[]
+}
+
+model Publicacion {
+  id                String            @id @default(uuid())
+  tecnicoId         String
+  tecnico           Tecnico           @relation(fields: [tecnicoId], references: [id])
+  sku               String
+  nombre            String
+  categoriaId       String
+  categoria         Categoria         @relation(fields: [categoriaId], references: [id])
+  marca             String
+  modelos           String[]
+  descripcion       String
+  imagenUrl         String
+  cantidadTotal     Int               @default(0)
+  cantidadReservada Int               @default(0)
+  precio            Float
+  estado            EstadoPublicacion @default(activa)
+  creadaEn          DateTime          @default(now())
+
+  solicitudes Solicitud[]
+  operaciones Operacion[]
+}
+
+model Solicitud {
+  id               String           @id @default(uuid())
+  publicacionId    String
+  publicacion      Publicacion      @relation(fields: [publicacionId], references: [id])
+  compradorId      String
+  comprador        Tecnico          @relation("Comprador", fields: [compradorId], references: [id])
+  vendedorId       String
+  vendedor         Tecnico          @relation("Vendedor", fields: [vendedorId], references: [id])
+  cantidad         Int
+  modalidadEntrega ModalidadEntrega
+  estado           EstadoSolicitud  @default(pendiente)
+  entrega          EstadoEntrega?
+  nota             String?
+  creadaEn         DateTime         @default(now())
+  respondidaEn     DateTime?
+
+  coordinacionPunto          String?
+  coordinacionFecha          String?
+  coordinacionHora           String?
+  coordinacionObservaciones  String?
+
+  operacion Operacion?
+}
+
+model Operacion {
+  id               String           @id @default(uuid())
+  solicitudId      String           @unique
+  solicitud        Solicitud        @relation(fields: [solicitudId], references: [id])
+  publicacionId    String
+  publicacion      Publicacion      @relation(fields: [publicacionId], references: [id])
+  skuNombre        String
+  compradorId      String
+  comprador        Tecnico          @relation("OperacionComprador", fields: [compradorId], references: [id])
+  vendedorId       String
+  vendedor         Tecnico          @relation("OperacionVendedor", fields: [vendedorId], references: [id])
+  cantidad         Int
+  precioPublicado  Float
+  modalidadEntrega ModalidadEntrega
+  estado           String
+  confirmadaPorId  String?
+  fecha            DateTime         @default(now())
+}
+
+model Notificacion {
+  id             String   @id @default(uuid())
+  tecnicoId      String
+  tecnico        Tecnico  @relation(fields: [tecnicoId], references: [id])
+  tipo           String
+  titulo         String
+  detalle        String
+  refSolicitudId String?
+  refOperacionId String?
+  fecha          DateTime @default(now())
+  leida          Boolean  @default(false)
+}

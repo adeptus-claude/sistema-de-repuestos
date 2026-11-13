@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useDemo } from '../context/DemoContext'
 import { Alerta, Button, Field, Icon, Input } from '../components/ui'
+import { coincideMedia } from '../lib/movimiento'
+
+const Celular3D = lazy(() => import('../components/Celular3D'))
 
 // Cuentas de demostración: permiten mostrar el flujo desde los dos lados.
 const CUENTAS_DEMO = [
@@ -13,6 +16,8 @@ export default function Login() {
   const [correo, setCorreo] = useState('carlos.mamani@demo.bo')
   const [clave, setClave] = useState('demo1234')
   const [error, setError] = useState('')
+  // El panel de marca solo existe en pantallas grandes; en móvil no se descarga el visor.
+  const panelVisible = coincideMedia('(min-width: 1024px)')
 
   const enviar = (e) => {
     e.preventDefault()
@@ -34,18 +39,29 @@ export default function Login() {
           <span className="font-headline-md text-headline-md">RepuestoTech</span>
         </div>
 
-        <div className="max-w-md flex flex-col gap-space-lg">
-          <h1 className="font-headline-xl text-headline-xl">
-            La red de repuestos entre técnicos de Bolivia
-          </h1>
-          <p className="font-body-lg text-body-lg text-inverse-on-surface/80">
-            Consulta el inventario de otros talleres, ubica el puesto más cercano y
-            coordina la entrega sin perder tiempo en llamadas.
-          </p>
-          <ul className="flex flex-col gap-space-md">
+        <div className="flex-1 flex flex-col justify-center gap-space-lg min-h-0 py-space-md">
+          <div className="max-w-md flex flex-col gap-space-sm">
+            <h1 className="font-headline-xl text-headline-xl">
+              La red de repuestos entre técnicos de Bolivia
+            </h1>
+            <p className="font-body-lg text-body-lg text-inverse-on-surface/80">
+              Consulta el inventario de otros talleres, ubica el puesto más cercano y
+              coordina la entrega sin perder tiempo en llamadas.
+            </p>
+          </div>
+
+          <div className="flex-1 min-h-[180px] -my-space-sm">
+            {panelVisible && (
+              <Suspense fallback={null}>
+                <Celular3D />
+              </Suspense>
+            )}
+          </div>
+
+          <ul className="grid sm:grid-cols-2 gap-x-space-lg gap-y-space-sm max-w-xl">
             {[
               { icon: 'manage_search', t: 'Catálogo compartido', d: 'Busca por repuesto, marca, modelo o zona.' },
-              { icon: 'distance', t: 'Mapa de talleres', d: 'Encuentra qué técnico tiene la pieza y a qué distancia.' },
+              { icon: 'distance', t: 'Mapa de talleres', d: 'Qué técnico tiene la pieza y a qué distancia.' },
               { icon: 'swap_horiz', t: 'Solicitudes y reservas', d: 'El vendedor acepta y las unidades quedan reservadas.' },
               { icon: 'handshake', t: 'Pago y negociación presenciales', d: 'La plataforma no procesa pagos.' },
             ].map((f) => (

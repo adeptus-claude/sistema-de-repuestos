@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useDemo } from '../context/DemoContext'
 import { Alerta, Button, Field, Icon, Input } from '../components/ui'
-import Carrusel from '../components/Carrusel'
 
 // Cuentas de demostración: permiten mostrar el flujo desde los dos lados.
 const CUENTAS_DEMO = [
@@ -14,71 +13,6 @@ const CUENTAS_DEMO = [
     correo: 'roberto.vargas@demo.bo',
     rol: 'Comprador en el flujo del demo',
     taller: 'MóvilServ Vargas — Eloy Salmón, La Paz',
-  },
-]
-
-function Diapositiva({ etiqueta, titulo, texto, imagen, alt, fondo }) {
-  return (
-    <div className={`h-full w-full flex flex-col justify-between p-space-lg ${fondo}`}>
-      <div className="flex flex-col gap-space-xs">
-        <span className="font-label-sm text-label-sm uppercase tracking-wider text-tertiary-fixed">
-          {etiqueta}
-        </span>
-        <h2 className="font-headline-lg text-headline-lg text-inverse-on-surface max-w-sm">
-          {titulo}
-        </h2>
-        <p className="font-body-sm text-body-sm text-inverse-on-surface/75 max-w-sm">{texto}</p>
-      </div>
-      <div className="flex-1 flex items-center justify-center min-h-0 py-space-sm">
-        <img
-          src={imagen}
-          alt={alt}
-          className="max-h-full max-w-[60%] object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.45)]"
-        />
-      </div>
-    </div>
-  )
-}
-
-const SLIDES = [
-  {
-    titulo: 'Catálogo compartido',
-    contenido: (
-      <Diapositiva
-        etiqueta="Inventario de la red"
-        titulo="Pantallas, baterías y placas de toda la red"
-        texto="Consulta en un solo lugar lo que tienen publicado los demás talleres, con precio y disponibilidad al día."
-        imagen="/repuestos/pantalla.png"
-        alt="Módulo de pantalla con cable flex"
-        fondo="bg-gradient-to-br from-[#1b2a44] to-[#0d1726]"
-      />
-    ),
-  },
-  {
-    titulo: 'Repuestos por categoría',
-    contenido: (
-      <Diapositiva
-        etiqueta="Búsqueda por compatibilidad"
-        titulo="Filtra por marca, modelo y zona"
-        texto="Encuentra la pieza exacta para el equipo que tienes en el banco, y mira qué técnico la tiene más cerca."
-        imagen="/repuestos/camara.png"
-        alt="Módulo de cámara trasera"
-        fondo="bg-gradient-to-br from-[#16304f] to-[#0b1a2c]"
-      />
-    ),
-  },
-  {
-    titulo: 'Reservas',
-    contenido: (
-      <Diapositiva
-        etiqueta="Solicitudes y entrega"
-        titulo="Reserva la pieza antes de cruzar la ciudad"
-        texto="El vendedor acepta la solicitud y las unidades quedan apartadas. El pago y la negociación siguen siendo presenciales."
-        imagen="/repuestos/bateria.png"
-        alt="Batería de repuesto con conector"
-        fondo="bg-gradient-to-br from-[#1d2b40] to-[#0e1a28]"
-      />
-    ),
   },
 ]
 
@@ -108,27 +42,50 @@ export default function Login() {
           <span className="font-headline-md text-headline-md">RepuestoTech</span>
         </div>
 
-        <h1 className="font-headline-xl text-headline-xl max-w-lg">
-          La red de repuestos entre técnicos de Bolivia
-        </h1>
+        <div className="flex-1 flex flex-col justify-center gap-space-lg max-w-lg">
+          <h1 className="font-headline-xl text-headline-xl">
+            La red de repuestos entre técnicos de Bolivia
+          </h1>
+          <p className="font-body-lg text-body-lg text-inverse-on-surface/80">
+            Consulta el inventario de otros talleres, ubica el puesto más cercano y coordina la
+            entrega sin perder tiempo en llamadas.
+          </p>
 
-        <Carrusel slides={SLIDES} className="flex-1 min-h-[260px] border border-white/10" />
-
-        <ul className="grid grid-cols-2 gap-x-space-lg gap-y-space-sm">
-          {[
-            { icon: 'inventory_2', t: 'Inventario al día' },
-            { icon: 'distance', t: 'Talleres cercanos' },
-            { icon: 'swap_horiz', t: 'Reservas confirmadas' },
-            { icon: 'handshake', t: 'Pago presencial' },
-          ].map((f) => (
-            <li key={f.t} className="flex items-center gap-space-sm">
-              <span className="w-8 h-8 rounded bg-white/10 flex items-center justify-center shrink-0">
-                <Icon name={f.icon} size={18} className="text-tertiary-fixed" />
-              </span>
-              <span className="font-label-md text-label-md">{f.t}</span>
-            </li>
-          ))}
-        </ul>
+          <ul className="flex flex-col gap-space-md">
+            {[
+              {
+                icon: 'manage_search',
+                t: 'Catálogo compartido',
+                d: 'Busca por repuesto, marca, modelo o zona.',
+              },
+              {
+                icon: 'distance',
+                t: 'Mapa de talleres',
+                d: 'Mira qué técnico tiene la pieza y a qué distancia.',
+              },
+              {
+                icon: 'swap_horiz',
+                t: 'Solicitudes y reservas',
+                d: 'El vendedor acepta y las unidades quedan apartadas.',
+              },
+              {
+                icon: 'handshake',
+                t: 'Pago y negociación presenciales',
+                d: 'La plataforma no procesa pagos.',
+              },
+            ].map((f) => (
+              <li key={f.t} className="flex items-start gap-space-sm">
+                <span className="w-9 h-9 rounded bg-white/10 flex items-center justify-center shrink-0">
+                  <Icon name={f.icon} size={20} className="text-tertiary-fixed" />
+                </span>
+                <div>
+                  <p className="font-headline-sm text-headline-sm">{f.t}</p>
+                  <p className="font-body-sm text-body-sm text-inverse-on-surface/70">{f.d}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <p className="font-label-sm text-label-sm text-inverse-on-surface/50 uppercase tracking-wider">
           Proyecto académico · Versión de demostración con datos ficticios

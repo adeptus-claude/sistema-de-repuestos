@@ -9,7 +9,7 @@ import {
   EmptyState,
   Icon,
   PageHeader,
-  Thumb,
+  FotoRepuesto,
 } from '../components/ui'
 import { bs, distanciaKm, distanciaTexto, tonoEstado } from '../lib/format'
 
@@ -135,9 +135,11 @@ export default function DetalleRepuesto() {
         <div className="xl:col-span-2 flex flex-col gap-space-lg">
           <Card>
             <div className="flex flex-col sm:flex-row gap-space-lg">
-              <div className="w-full sm:w-48 h-40 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
-                <Thumb categoriaId={pub.categoriaId} size={88} className="bg-transparent" />
-              </div>
+              <FotoRepuesto
+                categoriaId={pub.categoriaId}
+                nombre={pub.nombre}
+                className="w-full sm:w-56 h-48 rounded-lg border border-outline-variant/60 shrink-0"
+              />
               <div className="flex-1 flex flex-col gap-space-md">
                 <div className="flex items-start justify-between gap-space-md">
                   <div>

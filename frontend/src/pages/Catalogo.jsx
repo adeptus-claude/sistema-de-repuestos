@@ -8,11 +8,11 @@ import {
   Card,
   EmptyState,
   Field,
+  FotoRepuesto,
   Icon,
   Input,
   PageHeader,
   Select,
-  Thumb,
 } from '../components/ui'
 import { bs, distanciaKm, distanciaTexto, tonoEstado } from '../lib/format'
 
@@ -221,6 +221,48 @@ export default function Catalogo() {
         </div>
       </Card>
 
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-space-sm">
+        <button
+          type="button"
+          onClick={() => set('marca', '')}
+          className={`flex flex-col items-center justify-center gap-space-xs py-space-md rounded-lg border transition-colors ${
+            !filtros.marca
+              ? 'border-primary-container bg-surface-container-low text-primary'
+              : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low'
+          }`}
+        >
+          <Icon name="apps" size={22} />
+          <span className="font-label-md text-label-md">Todas</span>
+        </button>
+        {marcas.map((m) => {
+          // Mismo criterio que los resultados, para que los números cuadren.
+          const n = publicaciones.filter(
+            (p) =>
+              p.marca === m &&
+              p.estado === 'activa' &&
+              p.tecnicoId !== usuarioId &&
+              tecnicoPorId(p.tecnicoId)?.estado === 'activo' &&
+              disponibles(p) > 0,
+          ).length
+          return (
+            <button
+              key={m}
+              type="button"
+              onClick={() => set('marca', m)}
+              className={`flex flex-col items-center justify-center gap-space-xs py-space-md rounded-lg border transition-colors ${
+                filtros.marca === m
+                  ? 'border-primary-container bg-surface-container-low text-primary'
+                  : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low'
+              }`}
+            >
+              <Icon name="smartphone" size={22} />
+              <span className="font-label-md text-label-md">{m}</span>
+              <span className="font-label-sm text-label-sm text-outline tnum">{n}</span>
+            </button>
+          )
+        })}
+      </div>
+
       {resultados.length === 0 ? (
         <Card>
           <EmptyState
@@ -246,38 +288,46 @@ export default function Catalogo() {
               <Card
                 key={p.id}
                 padded={false}
-                className="flex flex-col hover:border-primary-container/60 transition-colors"
+                className="group flex flex-col overflow-hidden hover:border-primary-container/60 hover:shadow-level2 transition-all"
               >
-                <div className="p-space-md flex items-start gap-space-md border-b border-outline-variant/60">
-                  <Thumb categoriaId={p.categoriaId} size={48} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-headline-sm text-headline-sm text-on-surface line-clamp-2">
-                      {p.nombre}
-                    </p>
-                    <p className="font-label-sm text-label-sm text-outline tnum mt-0.5">{p.sku}</p>
-                  </div>
-                  <Badge tono={tonoEstado(est)}>
-                    {est === 'disponible' ? 'Disponible' : est === 'reservado' ? 'Reservado' : 'Agotado'}
-                  </Badge>
+                <div className="relative">
+                  <FotoRepuesto
+                    categoriaId={p.categoriaId}
+                    nombre={p.nombre}
+                    className="h-44 border-b border-outline-variant/60"
+                  />
+                  <span className="absolute top-space-sm left-space-sm">
+                    <Badge tono={tonoEstado(est)}>
+                      {est === 'disponible'
+                        ? 'Disponible'
+                        : est === 'reservado'
+                          ? 'Reservado'
+                          : 'Agotado'}
+                    </Badge>
+                  </span>
+                  <span className="absolute top-space-sm right-space-sm font-label-sm text-label-sm tnum bg-inverse-surface/85 text-inverse-on-surface px-1.5 py-0.5 rounded">
+                    {p.sku}
+                  </span>
                 </div>
 
                 <div className="p-space-md flex flex-col gap-space-sm flex-1">
+                  <p className="font-headline-sm text-headline-sm text-on-surface line-clamp-2 min-h-[2.75rem]">
+                    {p.nombre}
+                  </p>
+
                   <div className="flex flex-wrap gap-space-xs">
                     <Badge tono="neutro">{p.marca}</Badge>
-                    {p.modelos.map((m) => (
+                    {p.modelos.slice(0, 2).map((m) => (
                       <Badge key={m} tono="neutro">
                         {m}
                       </Badge>
                     ))}
                   </div>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
-                    {p.descripcion}
-                  </p>
 
-                  <div className="flex items-center justify-between gap-space-sm pt-space-xs">
+                  <div className="flex items-end justify-between gap-space-sm pt-space-xs border-t border-outline-variant/60">
                     <div>
                       <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                        Precio publicado
+                        Precio
                       </p>
                       <p className="font-currency-lg text-currency-lg text-on-surface tnum">
                         {bs(p.precio)}
@@ -285,7 +335,7 @@ export default function Catalogo() {
                     </div>
                     <div className="text-right">
                       <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                        Disponibles
+                        Stock
                       </p>
                       <p className="font-currency-lg text-currency-lg text-on-surface tnum">
                         {libres}
@@ -294,15 +344,15 @@ export default function Catalogo() {
                   </div>
 
                   <div className="mt-auto pt-space-sm border-t border-outline-variant/60 flex flex-col gap-space-xs">
-                    <p className="font-label-md text-label-md text-on-surface flex items-center gap-space-xs">
-                      <Icon name="store" size={16} className="text-primary" />
+                    <p className="font-label-md text-label-md text-on-surface flex items-center gap-space-xs truncate">
+                      <Icon name="store" size={16} className="text-primary shrink-0" />
                       {p.tecnico?.taller}
                     </p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
-                      <Icon name="location_on" size={16} className="text-outline" />
-                      {zonaPorId(p.tecnico?.zonaId)?.nombre}
+                      <Icon name="location_on" size={16} className="text-outline shrink-0" />
+                      <span className="truncate">{zonaPorId(p.tecnico?.zonaId)?.nombre}</span>
                       <span className="text-outline">·</span>
-                      <span className="tnum">{distanciaTexto(p.km)}</span>
+                      <span className="tnum shrink-0">{distanciaTexto(p.km)}</span>
                     </p>
                   </div>
                 </div>
@@ -314,7 +364,7 @@ export default function Catalogo() {
                     variant="secondary"
                     onClick={() => navigate(`/repuesto/${p.id}`)}
                   >
-                    Ver detalle
+                    Detalle
                   </Button>
                   <Button
                     className="flex-1"

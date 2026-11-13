@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import NumberFlow from '@number-flow/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { sinMovimiento } from '../lib/movimiento'
@@ -321,7 +321,16 @@ export function Avatar({ nombre = '', size = 32, className = '' }) {
   )
 }
 
-/** Miniatura del repuesto por categoría: placeholder local, sin imágenes remotas. */
+/** Fotografía de catálogo por categoría, con icono de respaldo si falta el archivo. */
+const IMAGEN_CATEGORIA = {
+  'cat-pantalla': '/repuestos/pantalla.png',
+  'cat-bateria': '/repuestos/bateria.png',
+  'cat-carga': '/repuestos/carga.png',
+  'cat-flex': '/repuestos/flex.png',
+  'cat-camara': '/repuestos/camara.png',
+  'cat-integrado': '/repuestos/integrado.png',
+}
+
 const ICONO_CATEGORIA = {
   'cat-pantalla': 'smartphone',
   'cat-bateria': 'battery_full',
@@ -331,15 +340,63 @@ const ICONO_CATEGORIA = {
   'cat-integrado': 'memory',
 }
 
-export function Thumb({ categoriaId, size = 40, className = '' }) {
+export function Thumb({ categoriaId, size = 40, className = '', nombre = '' }) {
+  const [falla, setFalla] = useState(false)
+  const src = IMAGEN_CATEGORIA[categoriaId]
+
+  if (!src || falla) {
+    return (
+      <span
+        className={`inline-flex items-center justify-center rounded bg-surface-container text-primary shrink-0 ${className}`}
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      >
+        <Icon name={ICONO_CATEGORIA[categoriaId] || 'inventory_2'} size={size * 0.55} />
+      </span>
+    )
+  }
+
   return (
     <span
-      className={`inline-flex items-center justify-center rounded bg-surface-container text-primary shrink-0 ${className}`}
+      className={`inline-flex items-center justify-center rounded bg-surface-container-lowest border border-outline-variant/50 overflow-hidden shrink-0 ${className}`}
       style={{ width: size, height: size }}
-      aria-hidden="true"
     >
-      <Icon name={ICONO_CATEGORIA[categoriaId] || 'inventory_2'} size={size * 0.55} />
+      <img
+        src={src}
+        alt={nombre || 'Fotografía del repuesto'}
+        loading="lazy"
+        onError={() => setFalla(true)}
+        className="w-full h-full object-contain"
+        style={{ padding: size * 0.08 }}
+      />
     </span>
+  )
+}
+
+/** Imagen grande para fichas y detalle, con la misma proporción en toda la grilla. */
+export function FotoRepuesto({ categoriaId, nombre = '', className = '' }) {
+  const [falla, setFalla] = useState(false)
+  const src = IMAGEN_CATEGORIA[categoriaId]
+  return (
+    <div
+      className={`relative w-full bg-white flex items-center justify-center overflow-hidden ${className}`}
+    >
+      {src && !falla ? (
+        <img
+          src={src}
+          alt={nombre || 'Fotografía del repuesto'}
+          loading="lazy"
+          onError={() => setFalla(true)}
+          className="w-full h-full object-contain p-space-md transition-transform duration-300 group-hover:scale-105"
+        />
+      ) : (
+        <Icon
+          name={ICONO_CATEGORIA[categoriaId] || 'inventory_2'}
+          size={56}
+          className="text-outline-variant"
+        />
+      )}
+    </div>
   )
 }
 

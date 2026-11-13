@@ -12,6 +12,7 @@ import {
   Icon,
   Input,
   Modal,
+  FotoRepuesto,
   PageHeader,
   Textarea,
   Thumb,
@@ -280,9 +281,11 @@ export default function DetalleSolicitud() {
           <Card>
             <CardTitle icon="inventory_2" title="Repuesto solicitado" />
             <div className="flex flex-col sm:flex-row items-start gap-space-lg">
-              <div className="w-full sm:w-32 h-28 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
-                <Thumb categoriaId={pub?.categoriaId} size={64} className="bg-transparent" />
-              </div>
+              <FotoRepuesto
+                categoriaId={pub?.categoriaId}
+                nombre={pub?.nombre}
+                className="w-full sm:w-40 h-32 rounded-lg border border-outline-variant/60 shrink-0"
+              />
               <div className="flex-1 min-w-0">
                 <p className="font-headline-md text-headline-md text-on-surface">{pub?.nombre}</p>
                 <p className="font-label-sm text-label-sm text-outline tnum mt-0.5">{pub?.sku}</p>

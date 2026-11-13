@@ -293,6 +293,7 @@ export default function Catalogo() {
                 <div className="relative">
                   <FotoRepuesto
                     categoriaId={p.categoriaId}
+                    imagenUrl={p.imagenUrl}
                     nombre={p.nombre}
                     className="h-44 border-b border-outline-variant/60"
                   />

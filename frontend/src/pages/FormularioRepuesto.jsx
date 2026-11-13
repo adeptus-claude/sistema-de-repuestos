@@ -17,6 +17,7 @@ import {
   Thumb,
 } from '../components/ui'
 import { bs } from '../lib/format'
+import { ORIGEN_ARCHIVOS } from '../lib/api'
 
 const VACIO = {
   nombre: '',
@@ -46,6 +47,11 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
   const existente = modo === 'editar' ? publicacionPorId(id) : null
   const [form, setForm] = useState(existente ? { ...existente } : VACIO)
   const [errores, setErrores] = useState({})
+  const [errorServidor, setErrorServidor] = useState('')
+  const [imagenArchivo, setImagenArchivo] = useState(null)
+  const [imagenPreview, setImagenPreview] = useState(
+    existente?.imagenUrl ? `${ORIGEN_ARCHIVOS}${existente.imagenUrl}` : '',
+  )
 
   if (modo === 'editar' && !existente) {
     return (
@@ -77,6 +83,13 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
     setErrores((e) => ({ ...e, [k]: undefined }))
   }
 
+  const elegirImagen = (archivo) => {
+    if (!archivo) return
+    setImagenArchivo(archivo)
+    setImagenPreview(URL.createObjectURL(archivo))
+    setErrores((e) => ({ ...e, imagen: undefined }))
+  }
+
   const alternarModelo = (m) =>
     setForm((f) => ({
       ...f,
@@ -90,6 +103,7 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
     if (!form.categoriaId) e.categoriaId = 'Selecciona una categoría.'
     if (!form.marca) e.marca = 'Selecciona la marca.'
     if (form.modelos.length === 0) e.modelos = 'Marca al menos un modelo compatible.'
+    if (modo === 'nuevo' && !imagenArchivo) e.imagen = 'Sube una fotografía del repuesto.'
     const cant = Number(form.cantidadTotal)
     if (Number.isNaN(cant) || cant < 0) e.cantidadTotal = 'La cantidad debe ser 0 o mayor.'
     if (modo === 'editar' && cant < existente.cantidadReservada)
@@ -100,9 +114,10 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
     return Object.keys(e).length === 0
   }
 
-  const enviar = (ev) => {
+  const enviar = async (ev) => {
     ev.preventDefault()
     if (!validar()) return
+    setErrorServidor('')
     const datos = {
       nombre: form.nombre.trim(),
       sku: form.sku.trim().toUpperCase(),
@@ -112,13 +127,16 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
       descripcion: form.descripcion.trim(),
       cantidadTotal: Number(form.cantidadTotal),
       precio: Number(form.precio),
+      ...(imagenArchivo ? { imagen: imagenArchivo } : {}),
     }
     if (modo === 'editar') {
-      actualizarPublicacion(existente.id, datos)
+      const r = await actualizarPublicacion(existente.id, datos)
+      if (!r.ok) return setErrorServidor(r.error)
       navigate(`/inventario/${existente.id}`)
     } else {
-      const nuevoId = crearPublicacion(datos)
-      navigate(`/inventario/${nuevoId}`)
+      const r = await crearPublicacion(datos)
+      if (!r.ok) return setErrorServidor(r.error)
+      navigate(`/inventario/${r.id}`)
     }
   }
 
@@ -144,6 +162,12 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
         <Alerta tono="error" titulo="Revisa los campos marcados">
           Hay {Object.values(errores).filter(Boolean).length} campo(s) con datos incompletos o no
           válidos.
+        </Alerta>
+      )}
+
+      {errorServidor && (
+        <Alerta tono="error" titulo="No se pudo guardar">
+          {errorServidor}
         </Alerta>
       )}
 
@@ -268,20 +292,45 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
 
               <div className="flex flex-col gap-space-xs">
                 <span className="font-label-md text-label-md text-on-surface-variant">
-                  Fotografías del repuesto
+                  Fotografía del repuesto <span className="text-error">*</span>
                 </span>
-                <div className="border border-dashed border-outline-variant rounded-lg p-space-lg flex flex-col items-center gap-space-sm text-center bg-surface-container-low/50">
-                  <Icon name="add_photo_alternate" size={28} className="text-outline" />
+                <label
+                  className={`cursor-pointer border border-dashed rounded-lg p-space-lg flex flex-col items-center gap-space-sm text-center transition-colors ${
+                    errores.imagen
+                      ? 'border-error bg-error-container/10'
+                      : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
+                  }`}
+                >
+                  {imagenPreview ? (
+                    <img
+                      src={imagenPreview}
+                      alt="Vista previa del repuesto"
+                      className="h-32 object-contain"
+                    />
+                  ) : (
+                    <Icon name="add_photo_alternate" size={28} className="text-outline" />
+                  )}
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Arrastra las imágenes o selecciónalas desde tu equipo.
+                    {imagenPreview
+                      ? 'Haz clic para cambiar la fotografía.'
+                      : 'Haz clic para seleccionar una fotografía desde tu equipo.'}
                   </p>
-                  <Button variant="secondary" icon="upload" disabled>
-                    Subir fotografías
-                  </Button>
-                  <p className="font-label-sm text-label-sm text-outline uppercase tracking-wider">
-                    Pendiente de integración con el backend
-                  </p>
-                </div>
+                  <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">
+                    JPG, PNG o WEBP · máx. 5 MB
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => elegirImagen(e.target.files?.[0])}
+                  />
+                </label>
+                {errores.imagen && (
+                  <span className="font-body-sm text-body-sm text-error flex items-center gap-1">
+                    <Icon name="error" size={14} />
+                    {errores.imagen}
+                  </span>
+                )}
               </div>
             </div>
           </Card>
@@ -332,7 +381,15 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
           <Card>
             <CardTitle icon="preview" title="Vista previa" />
             <div className="flex items-start gap-space-md">
-              <Thumb categoriaId={form.categoriaId} size={48} />
+              {imagenPreview ? (
+                <img
+                  src={imagenPreview}
+                  alt=""
+                  className="w-12 h-12 rounded object-cover border border-outline-variant/50 shrink-0"
+                />
+              ) : (
+                <Thumb categoriaId={form.categoriaId} size={48} />
+              )}
               <div className="min-w-0">
                 <p className="font-headline-sm text-headline-sm text-on-surface">
                   {form.nombre || 'Nombre del repuesto'}

@@ -170,24 +170,25 @@ export default function DetalleSolicitud() {
   const puedeCancelar =
     ['pendiente', 'aceptada'].includes(solicitud.estado) && solicitud.entrega !== 'finalizada'
 
-  const ejecutar = (accion) => {
+  const ejecutar = async (accion) => {
     setError('')
     let r
-    if (accion === 'aceptar') r = responderSolicitud(solicitud.id, 'aceptada')
-    else if (accion === 'rechazar') r = responderSolicitud(solicitud.id, 'rechazada')
-    else if (accion === 'cancelar') r = cancelarSolicitud(solicitud.id)
-    else if (accion === 'confirmar') r = confirmarEntrega(solicitud.id)
+    if (accion === 'aceptar') r = await responderSolicitud(solicitud.id, 'aceptada')
+    else if (accion === 'rechazar') r = await responderSolicitud(solicitud.id, 'rechazada')
+    else if (accion === 'cancelar') r = await cancelarSolicitud(solicitud.id)
+    else if (accion === 'confirmar') r = await confirmarEntrega(solicitud.id)
     if (!r?.ok) return setError(r?.error || 'No se pudo completar la acción.')
     setModal(null)
     if (accion === 'confirmar' && r.operacionId) navigate(`/operaciones/${r.operacionId}`)
   }
 
-  const guardarCoord = (e) => {
+  const guardarCoord = async (e) => {
     e.preventDefault()
     setError('')
     if (!coord.punto.trim() || !coord.fecha || !coord.hora)
       return setError('Completa el punto de entrega, la fecha y la hora.')
-    guardarCoordinacion(solicitud.id, { ...coord, punto: coord.punto.trim() })
+    const r = await guardarCoordinacion(solicitud.id, { ...coord, punto: coord.punto.trim() })
+    if (!r.ok) return setError(r.error)
   }
 
   return (
@@ -283,6 +284,7 @@ export default function DetalleSolicitud() {
             <div className="flex flex-col sm:flex-row items-start gap-space-lg">
               <FotoRepuesto
                 categoriaId={pub?.categoriaId}
+                imagenUrl={pub?.imagenUrl}
                 nombre={pub?.nombre}
                 className="w-full sm:w-40 h-32 rounded-lg border border-outline-variant/60 shrink-0"
               />

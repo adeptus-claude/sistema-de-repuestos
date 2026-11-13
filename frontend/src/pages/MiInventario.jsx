@@ -203,7 +203,7 @@ export default function MiInventario() {
                 <Tr key={p.id}>
                   <Td>
                     <span className="flex items-center gap-space-sm">
-                      <Thumb categoriaId={p.categoriaId} size={36} />
+                      <Thumb categoriaId={p.categoriaId} imagenUrl={p.imagenUrl} size={36} />
                       <span className="min-w-0">
                         <span className="block font-label-md text-label-md truncate max-w-[16rem]">
                           {p.nombre}
@@ -292,7 +292,7 @@ export default function MiInventario() {
         {editandoStock && (
           <div className="flex flex-col gap-space-md">
             <div className="flex items-start gap-space-md">
-              <Thumb categoriaId={editandoStock.categoriaId} size={44} />
+              <Thumb categoriaId={editandoStock.categoriaId} imagenUrl={editandoStock.imagenUrl} size={44} />
               <div>
                 <p className="font-headline-sm text-headline-sm text-on-surface">
                   {editandoStock.nombre}

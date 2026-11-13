@@ -7,12 +7,12 @@ const CUENTAS_DEMO = [
   {
     correo: 'carlos.mamani@demo.bo',
     rol: 'Vendedor en el flujo del demo',
-    taller: 'ElectroFix Express — Uyustus, La Paz',
+    taller: 'ElectroFix Express — La Cancha, Cochabamba',
   },
   {
     correo: 'roberto.vargas@demo.bo',
     rol: 'Comprador en el flujo del demo',
-    taller: 'MóvilServ Vargas — Eloy Salmón, La Paz',
+    taller: 'MóvilServ Vargas — Av. Heroínas, Cochabamba',
   },
 ]
 
@@ -20,14 +20,19 @@ export default function Login() {
   const { iniciarSesion, reiniciarDemo } = useDemo()
   const [correo, setCorreo] = useState('carlos.mamani@demo.bo')
   const [clave, setClave] = useState('demo1234')
+  const [mostrarClave, setMostrarClave] = useState(false)
   const [error, setError] = useState('')
 
-  const enviar = (e) => {
+  const [enviando, setEnviando] = useState(false)
+
+  const enviar = async (e) => {
     e.preventDefault()
     setError('')
     if (!correo.trim()) return setError('Ingresa tu correo electrónico.')
     if (!clave.trim()) return setError('Ingresa tu contraseña.')
-    const r = iniciarSesion(correo)
+    setEnviando(true)
+    const r = await iniciarSesion(correo, clave)
+    setEnviando(false)
     if (!r.ok) setError(r.error)
   }
 
@@ -125,14 +130,25 @@ export default function Login() {
                 autoComplete="username"
               />
             </Field>
-            <Field label="Contraseña" required hint="En el demo cualquier contraseña es válida.">
-              <Input
-                type="password"
-                value={clave}
-                onChange={(e) => setClave(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-              />
+            <Field label="Contraseña" required hint="Cuentas de demostración: demo1234">
+              <div className="relative flex items-center">
+                <Input
+                  type={mostrarClave ? 'text' : 'password'}
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarClave((v) => !v)}
+                  className="absolute right-space-sm text-outline hover:text-on-surface-variant transition-colors"
+                  aria-label={mostrarClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  <Icon name={mostrarClave ? 'visibility_off' : 'visibility'} size={18} />
+                </button>
+              </div>
             </Field>
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant cursor-pointer">
@@ -143,8 +159,8 @@ export default function Login() {
                 ¿Olvidaste tu contraseña?
               </span>
             </div>
-            <Button type="submit" icon="login" className="w-full h-10">
-              Entrar al sistema
+            <Button type="submit" icon="login" className="w-full h-10" disabled={enviando}>
+              {enviando ? 'Entrando...' : 'Entrar al sistema'}
             </Button>
           </form>
 

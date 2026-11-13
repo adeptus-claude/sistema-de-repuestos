@@ -192,7 +192,7 @@ export default function MapaTecnicos() {
         <Card className="xl:col-span-2 overflow-hidden" padded={false}>
           <div className="h-[520px] w-full">
             <MapContainer
-              center={usuario?.coords || [-16.4955, -68.1402]}
+              center={usuario?.coords || [-17.3977, -66.1568]}
               zoom={13}
               scrollWheelZoom
               style={{ height: '100%', width: '100%' }}

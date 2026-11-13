@@ -66,10 +66,10 @@ export default function EnviarSolicitud() {
     )
   }
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault()
     setError('')
-    const r = crearSolicitud({
+    const r = await crearSolicitud({
       publicacionId: pub.id,
       cantidad,
       modalidadEntrega: modalidad,
@@ -220,7 +220,7 @@ export default function EnviarSolicitud() {
           <Card>
             <CardTitle icon="inventory_2" title="Repuesto solicitado" />
             <div className="flex items-start gap-space-md">
-              <Thumb categoriaId={pub.categoriaId} size={48} />
+              <Thumb categoriaId={pub.categoriaId} imagenUrl={pub.imagenUrl} size={48} />
               <div className="min-w-0">
                 <p className="font-headline-sm text-headline-sm text-on-surface">{pub.nombre}</p>
                 <p className="font-label-sm text-label-sm text-outline tnum mt-0.5">{pub.sku}</p>

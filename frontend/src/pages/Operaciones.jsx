@@ -129,7 +129,7 @@ export default function Operaciones() {
                   </Td>
                   <Td>
                     <span className="flex items-center gap-space-sm">
-                      <Thumb categoriaId={pub?.categoriaId} size={36} />
+                      <Thumb categoriaId={pub?.categoriaId} imagenUrl={pub?.imagenUrl} size={36} />
                       <span className="block font-label-md text-label-md truncate max-w-[12rem]">
                         {o.skuNombre}
                       </span>

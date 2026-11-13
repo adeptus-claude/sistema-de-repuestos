@@ -112,6 +112,7 @@ export default function DetalleOperacion() {
             <div className="flex flex-col sm:flex-row items-start gap-space-lg">
               <FotoRepuesto
                 categoriaId={pub?.categoriaId}
+                imagenUrl={pub?.imagenUrl}
                 nombre={op.skuNombre}
                 className="w-full sm:w-40 h-32 rounded-lg border border-outline-variant/60 shrink-0"
               />

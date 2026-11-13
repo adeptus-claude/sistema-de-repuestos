@@ -64,9 +64,9 @@ export default function Solicitudes() {
   const pendientesRecibidas = recibidas.filter((s) => s.estado === 'pendiente').length
   const pendientesEnviadas = enviadas.filter((s) => s.estado === 'pendiente').length
 
-  const responder = () => {
+  const responder = async () => {
     setError('')
-    const r = responderSolicitud(confirmando.solicitud.id, confirmando.decision)
+    const r = await responderSolicitud(confirmando.solicitud.id, confirmando.decision)
     if (!r.ok) return setError(r.error)
     setConfirmando(null)
   }
@@ -177,7 +177,7 @@ export default function Solicitudes() {
                   </Td>
                   <Td>
                     <span className="flex items-center gap-space-sm">
-                      <Thumb categoriaId={pub?.categoriaId} size={36} />
+                      <Thumb categoriaId={pub?.categoriaId} imagenUrl={pub?.imagenUrl} size={36} />
                       <span className="min-w-0">
                         <span className="block font-label-md text-label-md truncate max-w-[12rem]">
                           {pub?.nombre}
@@ -289,7 +289,7 @@ export default function Solicitudes() {
               return (
                 <>
                   <div className="flex items-start gap-space-md">
-                    <Thumb categoriaId={pub?.categoriaId} size={44} />
+                    <Thumb categoriaId={pub?.categoriaId} imagenUrl={pub?.imagenUrl} size={44} />
                     <div className="min-w-0">
                       <p className="font-headline-sm text-headline-sm text-on-surface">
                         {pub?.nombre}

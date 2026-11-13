@@ -137,6 +137,7 @@ export default function DetalleRepuesto() {
             <div className="flex flex-col sm:flex-row gap-space-lg">
               <FotoRepuesto
                 categoriaId={pub.categoriaId}
+                imagenUrl={pub.imagenUrl}
                 nombre={pub.nombre}
                 className="w-full sm:w-56 h-48 rounded-lg border border-outline-variant/60 shrink-0"
               />

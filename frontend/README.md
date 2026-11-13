@@ -31,8 +31,8 @@ Cualquier contraseña es válida. Las dos cuentas permiten mostrar el flujo desd
 
 | Correo | Papel en el demo |
 |---|---|
-| `carlos.mamani@demo.bo` | Vendedor (ElectroFix Express, Uyustus) |
-| `roberto.vargas@demo.bo` | Comprador (MóvilServ Vargas, Eloy Salmón) |
+| `carlos.mamani@demo.bo` | Vendedor (ElectroFix Express, La Cancha) |
+| `roberto.vargas@demo.bo` | Comprador (MóvilServ Vargas, Av. Heroínas) |
 
 El estado se guarda en `localStorage`. Para volver al punto inicial: **Reiniciar datos del demo**,
 en el pie del menú lateral o en la pantalla de inicio de sesión.

@@ -177,7 +177,7 @@ export default function Inicio() {
                   <Tr key={s.id} onClick={() => navigate(`/solicitudes/${s.id}`)}>
                     <Td>
                       <span className="flex items-center gap-space-sm">
-                        <Thumb categoriaId={pub?.categoriaId} size={36} />
+                        <Thumb categoriaId={pub?.categoriaId} imagenUrl={pub?.imagenUrl} size={36} />
                         <span className="min-w-0">
                           <span className="block font-label-md text-label-md text-on-surface truncate max-w-[16rem]">
                             {pub?.nombre}
@@ -240,7 +240,7 @@ export default function Inicio() {
                         to={`/solicitudes/${s.id}`}
                         className="flex items-start gap-space-sm px-space-lg py-space-md hover:bg-surface-container-low transition-colors"
                       >
-                        <Thumb categoriaId={pub?.categoriaId} size={36} />
+                        <Thumb categoriaId={pub?.categoriaId} imagenUrl={pub?.imagenUrl} size={36} />
                         <div className="min-w-0 flex-1">
                           <p className="font-label-md text-label-md text-on-surface truncate">
                             {pub?.nombre}
@@ -353,7 +353,7 @@ export default function Inicio() {
                 <Tr key={p.id} onClick={() => navigate(`/inventario/${p.id}`)}>
                   <Td>
                     <span className="flex items-center gap-space-sm">
-                      <Thumb categoriaId={p.categoriaId} size={36} />
+                      <Thumb categoriaId={p.categoriaId} imagenUrl={p.imagenUrl} size={36} />
                       <span className="min-w-0">
                         <span className="block font-label-md text-label-md truncate max-w-[18rem]">
                           {p.nombre}

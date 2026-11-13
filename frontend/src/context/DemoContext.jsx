@@ -1,142 +1,177 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  CATEGORIAS,
-  MARCAS,
-  MODELOS,
-  NOTIFICACIONES,
-  OPERACIONES,
-  PUBLICACIONES,
-  SOLICITUDES,
-  TECNICOS,
-  ZONAS,
-} from '../data/mockData'
+import { MARCAS, MODELOS } from '../data/mockData.js'
+import { apiFetch, guardarToken, obtenerToken } from '../lib/api.js'
 
 const DemoContext = createContext(null)
 
-// La sesión y los datos del demo sobreviven a un recargado de la página.
-// Sin esto, cualquier F5 durante la presentación borraría lo que se acaba de hacer.
-const CLAVE_SESION = 'repuestotech.sesion'
-const CLAVE_DATOS = 'repuestotech.datos'
+// Adaptadores: traducen la forma de la API real a la forma que ya esperan
+// las pantallas (que se escribieron primero contra datos de demostración).
+function aplanarTecnico(t) {
+  return { ...t, coords: [t.lat, t.lng] }
+}
 
-function leer(clave, porDefecto) {
-  try {
-    const crudo = localStorage.getItem(clave)
-    return crudo ? JSON.parse(crudo) : porDefecto
-  } catch {
-    return porDefecto
+function aplanarSolicitud(s) {
+  return {
+    ...s,
+    coordinacion: s.coordinacionPunto
+      ? {
+          punto: s.coordinacionPunto,
+          fecha: s.coordinacionFecha,
+          hora: s.coordinacionHora,
+          observaciones: s.coordinacionObservaciones,
+        }
+      : null,
   }
 }
 
-function escribir(clave, valor) {
-  try {
-    if (valor === null) localStorage.removeItem(clave)
-    else localStorage.setItem(clave, JSON.stringify(valor))
-  } catch {
-    /* almacenamiento no disponible: el estado solo vive en memoria */
+function aplanarOperacion(o) {
+  return { ...o, confirmadaPor: o.confirmadaPorId }
+}
+
+// El backend recibe las publicaciones como multipart/form-data (va junto la
+// foto), así que se construye un FormData en vez de enviar JSON.
+function formDataPublicacion(datos) {
+  const fd = new FormData()
+  const { nombre, sku, categoriaId, marca, modelos, descripcion, cantidadTotal, precio, imagen } =
+    datos
+  if (nombre !== undefined) fd.append('nombre', nombre)
+  if (sku !== undefined) fd.append('sku', sku)
+  if (categoriaId !== undefined) fd.append('categoriaId', categoriaId)
+  if (marca !== undefined) fd.append('marca', marca)
+  if (modelos !== undefined) fd.append('modelos', JSON.stringify(modelos))
+  if (descripcion !== undefined) fd.append('descripcion', descripcion)
+  if (cantidadTotal !== undefined) fd.append('cantidadTotal', cantidadTotal)
+  if (precio !== undefined) fd.append('precio', precio)
+  if (imagen instanceof File) fd.append('imagen', imagen)
+  return fd
+}
+
+function aplanarUsuario(me) {
+  if (!me?.tecnico) return null
+  return {
+    ...me.tecnico,
+    coords: [me.tecnico.lat, me.tecnico.lng],
+    estado: me.estado,
+    correo: me.correo,
+    rol: me.rol,
   }
 }
 
-function sesionGuardada() {
-  try {
-    return localStorage.getItem(CLAVE_SESION)
-  } catch {
-    return null
-  }
-}
-
-function guardarSesion(id) {
-  try {
-    if (id) localStorage.setItem(CLAVE_SESION, id)
-    else localStorage.removeItem(CLAVE_SESION)
-  } catch {
-    /* almacenamiento no disponible */
-  }
-}
-
-/** Borra el estado guardado y deja el demo como recién instalado. */
+// Ya no hay datos de demostración que "reiniciar": esto solo cierra la sesión
+// y recarga, para no arriesgarse a borrar información real de la base de datos.
 export function reiniciarDemo() {
-  escribir(CLAVE_DATOS, null)
-  guardarSesion(null)
+  guardarToken(null)
   window.location.href = '/'
 }
 
-// Única capa que toca los datos. Cuando exista la API REST, estas funciones
-// pasan a ser llamadas fetch y las pantallas no cambian.
 export function DemoProvider({ children }) {
-  const [usuarioId, setUsuarioId] = useState(() => {
-    const id = sesionGuardada()
-    return TECNICOS.some((t) => t.id === id && t.estado === 'activo') ? id : null
-  })
-  const guardado = leer(CLAVE_DATOS, null)
-  const [publicaciones, setPublicaciones] = useState(guardado?.publicaciones || PUBLICACIONES)
-  const [solicitudes, setSolicitudes] = useState(guardado?.solicitudes || SOLICITUDES)
-  const [operaciones, setOperaciones] = useState(guardado?.operaciones || OPERACIONES)
-  const [notificaciones, setNotificaciones] = useState(
-    guardado?.notificaciones || NOTIFICACIONES,
-  )
+  const [usuario, setUsuario] = useState(null)
+  const [zonas, setZonas] = useState([])
+  const [categorias, setCategorias] = useState([])
+  const [tecnicos, setTecnicos] = useState([])
+  const [publicaciones, setPublicaciones] = useState([])
+  const [solicitudes, setSolicitudes] = useState([])
+  const [operaciones, setOperaciones] = useState([])
+  const [notificaciones, setNotificaciones] = useState([])
 
-  const usuario = useMemo(
-    () => TECNICOS.find((t) => t.id === usuarioId) || null,
-    [usuarioId],
-  )
-
-  // Un único efecto persiste todo el estado mutable del demo.
-  useEffect(() => {
-    escribir(CLAVE_DATOS, { publicaciones, solicitudes, operaciones, notificaciones })
-  }, [publicaciones, solicitudes, operaciones, notificaciones])
-
-  const tecnicoPorId = useCallback((id) => TECNICOS.find((t) => t.id === id), [])
-  const zonaPorId = useCallback((id) => ZONAS.find((z) => z.id === id), [])
-  const categoriaPorId = useCallback(
-    (id) => CATEGORIAS.find((c) => c.id === id),
-    [],
-  )
-  const publicacionPorId = useCallback(
-    (id) => publicaciones.find((p) => p.id === id),
-    [publicaciones],
-  )
+  const usuarioId = usuario?.id || null
 
   const aviso = useCallback((texto, tono = 'exito') => {
     const emisor = { exito: toast.success, aviso: toast.warning, error: toast.error }
     ;(emisor[tono] || toast)(texto)
   }, [])
 
-  const notificar = useCallback((usuarioDestino, tipo, titulo, detalle, refs = {}) => {
-    setNotificaciones((prev) => [
-      {
-        id: `not-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-        usuarioId: usuarioDestino,
-        tipo,
-        titulo,
-        detalle,
-        fecha: new Date().toISOString(),
-        leida: false,
-        ...refs,
-      },
-      ...prev,
+  const cargarZonas = useCallback(async () => {
+    const r = await apiFetch('/zonas')
+    if (r.ok) setZonas(r.zonas)
+  }, [])
+
+  const cargarCategorias = useCallback(async () => {
+    const r = await apiFetch('/categorias')
+    if (r.ok) setCategorias(r.categorias)
+  }, [])
+
+  const cargarTecnicos = useCallback(async () => {
+    const r = await apiFetch('/tecnicos')
+    if (r.ok) setTecnicos(r.tecnicos.map(aplanarTecnico))
+  }, [])
+
+  // El catálogo (de otros) y el inventario propio llegan por endpoints distintos;
+  // se combinan en un solo array, igual de forma que lo exponía el demo.
+  const cargarPublicaciones = useCallback(async () => {
+    const [otras, mias] = await Promise.all([
+      apiFetch('/publicaciones'),
+      apiFetch('/publicaciones/mias'),
+    ])
+    setPublicaciones([
+      ...(otras.ok ? otras.publicaciones : []),
+      ...(mias.ok ? mias.publicaciones : []),
     ])
   }, [])
 
-  // --- Sesión -------------------------------------------------------------
-  const iniciarSesion = useCallback((correo) => {
-    const t = TECNICOS.find(
-      (x) => x.correo.toLowerCase() === String(correo).trim().toLowerCase(),
-    )
-    if (!t) return { ok: false, error: 'No existe una cuenta con ese correo.' }
-    if (t.estado !== 'activo')
-      return { ok: false, error: 'La cuenta está suspendida. Contacta al administrador.' }
-    setUsuarioId(t.id)
-    guardarSesion(t.id)
-    return { ok: true }
+  const cargarSolicitudes = useCallback(async () => {
+    const r = await apiFetch('/solicitudes')
+    if (r.ok) setSolicitudes(r.solicitudes.map(aplanarSolicitud))
   }, [])
 
-  const cerrarSesion = useCallback(() => {
-    setUsuarioId(null)
-    guardarSesion(null)
+  const cargarOperaciones = useCallback(async () => {
+    const r = await apiFetch('/operaciones')
+    if (r.ok) setOperaciones(r.operaciones.map(aplanarOperacion))
   }, [])
 
-  // --- Disponibilidad -----------------------------------------------------
+  const cargarNotificaciones = useCallback(async () => {
+    const r = await apiFetch('/notificaciones')
+    if (r.ok) setNotificaciones(r.notificaciones)
+  }, [])
+
+  const cargarTodo = useCallback(
+    () =>
+      Promise.all([
+        cargarZonas(),
+        cargarCategorias(),
+        cargarTecnicos(),
+        cargarPublicaciones(),
+        cargarSolicitudes(),
+        cargarOperaciones(),
+        cargarNotificaciones(),
+      ]),
+    [
+      cargarZonas,
+      cargarCategorias,
+      cargarTecnicos,
+      cargarPublicaciones,
+      cargarSolicitudes,
+      cargarOperaciones,
+      cargarNotificaciones,
+    ],
+  )
+
+  // Al montar: si hay una sesión guardada (token JWT), se intenta restaurar.
+  useEffect(() => {
+    const token = obtenerToken()
+    if (!token) return
+    ;(async () => {
+      const r = await apiFetch('/auth/me')
+      if (!r.ok) {
+        guardarToken(null)
+        return
+      }
+      setUsuario(aplanarUsuario(r.usuario))
+      await cargarTodo()
+    })()
+    // Solo debe ejecutarse una vez, al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const tecnicoPorId = useCallback((id) => tecnicos.find((t) => t.id === id), [tecnicos])
+  const zonaPorId = useCallback((id) => zonas.find((z) => z.id === id), [zonas])
+  const categoriaPorId = useCallback((id) => categorias.find((c) => c.id === id), [categorias])
+  const publicacionPorId = useCallback(
+    (id) => publicaciones.find((p) => p.id === id),
+    [publicaciones],
+  )
+
   const disponibles = useCallback(
     (pub) => Math.max(0, (pub?.cantidadTotal || 0) - (pub?.cantidadReservada || 0)),
     [],
@@ -153,306 +188,170 @@ export function DemoProvider({ children }) {
     [disponibles],
   )
 
-  // --- Inventario ---------------------------------------------------------
-  const crearPublicacion = useCallback(
-    (datos) => {
-      const id = `pub-${String(Date.now()).slice(-6)}`
-      setPublicaciones((prev) => [
-        {
-          id,
-          tecnicoId: usuarioId,
-          cantidadReservada: 0,
-          estado: 'activa',
-          ...datos,
-          cantidadTotal: Number(datos.cantidadTotal) || 0,
-          precio: Number(datos.precio) || 0,
-        },
-        ...prev,
-      ])
-      aviso('Repuesto publicado en tu inventario.')
-      return id
+  // --- Sesión -------------------------------------------------------------
+  const iniciarSesion = useCallback(
+    async (correo, password) => {
+      const r = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: { correo, password },
+        auth: false,
+      })
+      if (!r.ok) return r
+      guardarToken(r.token)
+      setUsuario(aplanarUsuario(r.usuario))
+      await cargarTodo()
+      return { ok: true }
     },
-    [usuarioId, aviso],
+    [cargarTodo],
   )
 
-  const actualizarPublicacion = useCallback(
-    (id, datos) => {
-      setPublicaciones((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, ...datos } : p)),
-      )
-      aviso('Publicación actualizada.')
+  const cerrarSesion = useCallback(() => {
+    guardarToken(null)
+    setUsuario(null)
+    setPublicaciones([])
+    setSolicitudes([])
+    setOperaciones([])
+    setNotificaciones([])
+  }, [])
+
+  // --- Inventario ---------------------------------------------------------
+  const crearPublicacion = useCallback(
+    async (datos) => {
+      const r = await apiFetch('/publicaciones', { method: 'POST', body: formDataPublicacion(datos) })
+      if (!r.ok) {
+        aviso(r.error, 'error')
+        return r
+      }
+      await cargarPublicaciones()
+      aviso('Repuesto publicado en tu inventario.')
+      return { ok: true, id: r.publicacion.id }
     },
-    [aviso],
+    [cargarPublicaciones, aviso],
+  )
+
+  // Acepta parches parciales (p. ej. solo cantidadTotal desde "Mi inventario"):
+  // se completan con los datos actuales antes de enviar, porque la API exige
+  // los campos obligatorios en cada PUT.
+  const actualizarPublicacion = useCallback(
+    async (id, datos) => {
+      const actual = publicaciones.find((p) => p.id === id) || {}
+      const r = await apiFetch(`/publicaciones/${id}`, {
+        method: 'PUT',
+        body: formDataPublicacion({ ...actual, ...datos }),
+      })
+      if (!r.ok) {
+        aviso(r.error, 'error')
+        return r
+      }
+      await cargarPublicaciones()
+      aviso('Publicación actualizada.')
+      return { ok: true }
+    },
+    [publicaciones, cargarPublicaciones, aviso],
   )
 
   const alternarEstadoPublicacion = useCallback(
-    (id) => {
-      let nuevo = null
-      setPublicaciones((prev) =>
-        prev.map((p) => {
-          if (p.id !== id) return p
-          nuevo = p.estado === 'activa' ? 'inactiva' : 'activa'
-          return { ...p, estado: nuevo }
-        }),
-      )
-      aviso(nuevo === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.')
-    },
-    [aviso],
-  )
-
-  // --- Solicitudes --------------------------------------------------------
-  const crearSolicitud = useCallback(
-    ({ publicacionId, cantidad, modalidadEntrega, nota }) => {
-      const pub = publicaciones.find((p) => p.id === publicacionId)
-      if (!pub) return { ok: false, error: 'La publicación ya no existe.' }
-      const libres = disponibles(pub)
-      const cant = Number(cantidad)
-      if (!cant || cant < 1)
-        return { ok: false, error: 'Indica una cantidad válida.' }
-      if (cant > libres)
-        return {
-          ok: false,
-          error: `Solo hay ${libres} ${libres === 1 ? 'unidad' : 'unidades'} disponibles.`,
-        }
-
-      const id = `sol-${String(Date.now()).slice(-6)}`
-      setSolicitudes((prev) => [
-        {
-          id,
-          publicacionId,
-          compradorId: usuarioId,
-          vendedorId: pub.tecnicoId,
-          cantidad: cant,
-          modalidadEntrega,
-          estado: 'pendiente',
-          entrega: null,
-          nota,
-          creadaEn: new Date().toISOString(),
-          respondidaEn: null,
-          coordinacion: null,
-        },
-        ...prev,
-      ])
-      notificar(
-        pub.tecnicoId,
-        'solicitud_recibida',
-        'Nueva solicitud de compra',
-        `${usuario?.nombreCorto} solicitó ${cant} ${cant === 1 ? 'unidad' : 'unidades'} de "${pub.nombre}".`,
-        { refSolicitudId: id },
-      )
-      aviso('Solicitud enviada. El vendedor recibirá una notificación interna.')
-      return { ok: true, id }
-    },
-    [publicaciones, disponibles, usuarioId, usuario, notificar, aviso],
-  )
-
-  // Aceptar reserva: se valida stock y se reserva en el mismo paso.
-  const responderSolicitud = useCallback(
-    (solicitudId, decision) => {
-      const sol = solicitudes.find((s) => s.id === solicitudId)
-      if (!sol || sol.estado !== 'pendiente')
-        return { ok: false, error: 'La solicitud ya fue respondida.' }
-      const pub = publicaciones.find((p) => p.id === sol.publicacionId)
-
-      if (decision === 'aceptada') {
-        const libres = disponibles(pub)
-        if (sol.cantidad > libres)
-          return {
-            ok: false,
-            error: `Ya no hay stock suficiente. Disponibles: ${libres}.`,
-          }
-        setPublicaciones((prev) =>
-          prev.map((p) =>
-            p.id === pub.id
-              ? { ...p, cantidadReservada: p.cantidadReservada + sol.cantidad }
-              : p,
-          ),
-        )
-      }
-
-      setSolicitudes((prev) =>
-        prev.map((s) =>
-          s.id === solicitudId
-            ? {
-                ...s,
-                estado: decision,
-                entrega: decision === 'aceptada' ? 'pendiente_entrega' : null,
-                respondidaEn: new Date().toISOString(),
-              }
-            : s,
-        ),
-      )
-
-      notificar(
-        sol.compradorId,
-        decision === 'aceptada' ? 'solicitud_aceptada' : 'solicitud_rechazada',
-        decision === 'aceptada' ? 'Tu solicitud fue aceptada' : 'Solicitud rechazada',
-        decision === 'aceptada'
-          ? `${usuario?.nombreCorto} aceptó tu solicitud de ${sol.cantidad} ${sol.cantidad === 1 ? 'unidad' : 'unidades'} de "${pub?.nombre}". Unidades reservadas.`
-          : `${usuario?.nombreCorto} rechazó tu solicitud de "${pub?.nombre}".`,
-        { refSolicitudId: solicitudId },
-      )
+    async (id) => {
+      const r = await apiFetch(`/publicaciones/${id}/estado`, { method: 'PATCH' })
+      if (!r.ok) return aviso(r.error, 'error')
+      await cargarPublicaciones()
       aviso(
-        decision === 'aceptada'
-          ? 'Solicitud aceptada. Unidades reservadas.'
-          : 'Solicitud rechazada.',
+        r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
+      )
+    },
+    [cargarPublicaciones, aviso],
+  )
+
+  // --- Solicitudes ----------------------------------------------------------
+  const crearSolicitud = useCallback(
+    async ({ publicacionId, cantidad, modalidadEntrega, nota }) => {
+      const r = await apiFetch('/solicitudes', {
+        method: 'POST',
+        body: { publicacionId, cantidad, modalidadEntrega, nota },
+      })
+      if (!r.ok) return r
+      await Promise.all([cargarSolicitudes(), cargarPublicaciones()])
+      aviso('Solicitud enviada. El vendedor recibirá una notificación interna.')
+      return { ok: true, id: r.solicitud.id }
+    },
+    [cargarSolicitudes, cargarPublicaciones, aviso],
+  )
+
+  const responderSolicitud = useCallback(
+    async (solicitudId, decision) => {
+      const accion = decision === 'aceptada' ? 'aceptar' : 'rechazar'
+      const r = await apiFetch(`/solicitudes/${solicitudId}/${accion}`, { method: 'PATCH' })
+      if (!r.ok) return r
+      await Promise.all([cargarSolicitudes(), cargarPublicaciones()])
+      aviso(
+        decision === 'aceptada' ? 'Solicitud aceptada. Unidades reservadas.' : 'Solicitud rechazada.',
         decision === 'aceptada' ? 'exito' : 'aviso',
       )
       return { ok: true }
     },
-    [solicitudes, publicaciones, disponibles, usuario, notificar, aviso],
+    [cargarSolicitudes, cargarPublicaciones, aviso],
   )
 
   const cancelarSolicitud = useCallback(
-    (solicitudId) => {
-      const sol = solicitudes.find((s) => s.id === solicitudId)
-      if (!sol) return { ok: false, error: 'Solicitud no encontrada.' }
-      if (sol.entrega === 'finalizada')
-        return { ok: false, error: 'La operación ya fue finalizada.' }
-
-      // Si estaba aceptada, se liberan las unidades reservadas.
-      if (sol.estado === 'aceptada') {
-        setPublicaciones((prev) =>
-          prev.map((p) =>
-            p.id === sol.publicacionId
-              ? {
-                  ...p,
-                  cantidadReservada: Math.max(0, p.cantidadReservada - sol.cantidad),
-                }
-              : p,
-          ),
-        )
-      }
-      setSolicitudes((prev) =>
-        prev.map((s) =>
-          s.id === solicitudId ? { ...s, estado: 'cancelada', entrega: null } : s,
-        ),
-      )
-      const otro = sol.compradorId === usuarioId ? sol.vendedorId : sol.compradorId
-      notificar(
-        otro,
-        'solicitud_cancelada',
-        'Solicitud cancelada',
-        `${usuario?.nombreCorto} canceló la solicitud ${solicitudId}. Las unidades reservadas fueron liberadas.`,
-        { refSolicitudId: solicitudId },
-      )
+    async (solicitudId) => {
+      const r = await apiFetch(`/solicitudes/${solicitudId}/cancelar`, { method: 'PATCH' })
+      if (!r.ok) return r
+      await Promise.all([cargarSolicitudes(), cargarPublicaciones()])
       aviso('Solicitud cancelada. Se liberaron las unidades reservadas.', 'aviso')
       return { ok: true }
     },
-    [solicitudes, usuarioId, usuario, notificar, aviso],
+    [cargarSolicitudes, cargarPublicaciones, aviso],
   )
 
   const guardarCoordinacion = useCallback(
-    (solicitudId, coordinacion) => {
-      setSolicitudes((prev) =>
-        prev.map((s) =>
-          s.id === solicitudId
-            ? { ...s, coordinacion, entrega: s.entrega === 'pendiente_entrega' ? 'en_proceso' : s.entrega }
-            : s,
-        ),
-      )
-      const sol = solicitudes.find((s) => s.id === solicitudId)
-      if (sol) {
-        const otro = sol.compradorId === usuarioId ? sol.vendedorId : sol.compradorId
-        notificar(
-          otro,
-          'coordinacion_actualizada',
-          'Datos de entrega actualizados',
-          `${usuario?.nombreCorto} registró los datos de coordinación de la solicitud ${solicitudId}.`,
-          { refSolicitudId: solicitudId },
-        )
-      }
+    async (solicitudId, coordinacion) => {
+      const r = await apiFetch(`/solicitudes/${solicitudId}/coordinacion`, {
+        method: 'PATCH',
+        body: coordinacion,
+      })
+      if (!r.ok) return r
+      await cargarSolicitudes()
       aviso('Datos de coordinación guardados.')
       return { ok: true }
     },
-    [solicitudes, usuarioId, usuario, notificar, aviso],
+    [cargarSolicitudes, aviso],
   )
 
-  // Confirmación de entrega: solo el vendedor. Convierte la reserva en salida
-  // definitiva del inventario y genera la operación histórica.
   const confirmarEntrega = useCallback(
-    (solicitudId) => {
-      const sol = solicitudes.find((s) => s.id === solicitudId)
-      if (!sol) return { ok: false, error: 'Solicitud no encontrada.' }
-      if (sol.vendedorId !== usuarioId)
-        return { ok: false, error: 'Solo el vendedor puede confirmar la entrega.' }
-      if (sol.estado !== 'aceptada')
-        return { ok: false, error: 'La solicitud no está aceptada.' }
-      if (sol.entrega === 'finalizada')
-        return { ok: false, error: 'La entrega ya fue confirmada.' }
-
-      const pub = publicaciones.find((p) => p.id === sol.publicacionId)
-      setPublicaciones((prev) =>
-        prev.map((p) =>
-          p.id === sol.publicacionId
-            ? {
-                ...p,
-                cantidadTotal: Math.max(0, p.cantidadTotal - sol.cantidad),
-                cantidadReservada: Math.max(0, p.cantidadReservada - sol.cantidad),
-              }
-            : p,
-        ),
-      )
-      setSolicitudes((prev) =>
-        prev.map((s) => (s.id === solicitudId ? { ...s, entrega: 'finalizada' } : s)),
-      )
-      const opId = `op-${String(Date.now()).slice(-6)}`
-      setOperaciones((prev) => [
-        {
-          id: opId,
-          solicitudId,
-          publicacionId: sol.publicacionId,
-          skuNombre: pub?.nombre || '—',
-          compradorId: sol.compradorId,
-          vendedorId: sol.vendedorId,
-          cantidad: sol.cantidad,
-          precioPublicado: pub?.precio || 0,
-          modalidadEntrega: sol.modalidadEntrega,
-          estado: 'finalizada',
-          confirmadaPor: usuarioId,
-          fecha: new Date().toISOString(),
-        },
-        ...prev,
-      ])
-      notificar(
-        sol.compradorId,
-        'operacion_finalizada',
-        'Entrega confirmada',
-        `${usuario?.nombreCorto} confirmó la entrega de ${sol.cantidad} ${sol.cantidad === 1 ? 'unidad' : 'unidades'} de "${pub?.nombre}". La operación quedó registrada.`,
-        { refOperacionId: opId },
-      )
+    async (solicitudId) => {
+      const r = await apiFetch(`/solicitudes/${solicitudId}/confirmar-entrega`, {
+        method: 'PATCH',
+      })
+      if (!r.ok) return r
+      await Promise.all([cargarSolicitudes(), cargarPublicaciones(), cargarOperaciones()])
       aviso('Entrega confirmada. Inventario actualizado y operación registrada.')
-      return { ok: true, operacionId: opId }
+      return { ok: true, operacionId: r.operacion.id }
     },
-    [solicitudes, publicaciones, usuarioId, usuario, notificar, aviso],
+    [cargarSolicitudes, cargarPublicaciones, cargarOperaciones, aviso],
   )
 
-  // --- Notificaciones -----------------------------------------------------
-  const misNotificaciones = useMemo(
-    () =>
-      notificaciones
-        .filter((n) => n.usuarioId === usuarioId)
-        .sort((a, b) => new Date(b.fecha) - new Date(a.fecha)),
-    [notificaciones, usuarioId],
-  )
-
+  // --- Notificaciones -------------------------------------------------------
+  const misNotificaciones = notificaciones
   const noLeidas = misNotificaciones.filter((n) => !n.leida).length
 
-  const marcarLeida = useCallback((id, leida = true) => {
-    setNotificaciones((prev) => prev.map((n) => (n.id === id ? { ...n, leida } : n)))
-  }, [])
+  const marcarLeida = useCallback(
+    async (id, leida = true) => {
+      const r = await apiFetch(`/notificaciones/${id}/leida`, { method: 'PATCH', body: { leida } })
+      if (r.ok) await cargarNotificaciones()
+    },
+    [cargarNotificaciones],
+  )
 
-  const marcarTodasLeidas = useCallback(() => {
-    setNotificaciones((prev) =>
-      prev.map((n) => (n.usuarioId === usuarioId ? { ...n, leida: true } : n)),
-    )
-  }, [usuarioId])
+  const marcarTodasLeidas = useCallback(async () => {
+    const r = await apiFetch('/notificaciones/leer-todas', { method: 'PATCH' })
+    if (r.ok) await cargarNotificaciones()
+  }, [cargarNotificaciones])
 
   const value = {
     // catálogos
-    tecnicos: TECNICOS,
-    zonas: ZONAS,
-    categorias: CATEGORIAS,
+    tecnicos,
+    zonas,
+    categorias,
     marcas: MARCAS,
     modelos: MODELOS,
     // estado

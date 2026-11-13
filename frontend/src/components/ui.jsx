@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import NumberFlow from '@number-flow/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { sinMovimiento } from '../lib/movimiento'
+import { ORIGEN_ARCHIVOS } from '../lib/api'
 
 /** Icono de Material Symbols. */
 export function Icon({ name, size = 18, fill = false, className = '' }) {
@@ -344,9 +345,9 @@ const ICONO_CATEGORIA = {
   'cat-integrado': 'memory',
 }
 
-export function Thumb({ categoriaId, size = 40, className = '', nombre = '' }) {
+export function Thumb({ categoriaId, imagenUrl, size = 40, className = '', nombre = '' }) {
   const [falla, setFalla] = useState(false)
-  const src = IMAGEN_CATEGORIA[categoriaId]
+  const src = imagenUrl ? `${ORIGEN_ARCHIVOS}${imagenUrl}` : IMAGEN_CATEGORIA[categoriaId]
 
   if (!src || falla) {
     return (
@@ -378,9 +379,9 @@ export function Thumb({ categoriaId, size = 40, className = '', nombre = '' }) {
 }
 
 /** Imagen grande para fichas y detalle, con la misma proporción en toda la grilla. */
-export function FotoRepuesto({ categoriaId, nombre = '', className = '' }) {
+export function FotoRepuesto({ categoriaId, imagenUrl, nombre = '', className = '' }) {
   const [falla, setFalla] = useState(false)
-  const src = IMAGEN_CATEGORIA[categoriaId]
+  const src = imagenUrl ? `${ORIGEN_ARCHIVOS}${imagenUrl}` : IMAGEN_CATEGORIA[categoriaId]
   return (
     <div
       className={`relative w-full bg-white flex items-center justify-center overflow-hidden ${className}`}

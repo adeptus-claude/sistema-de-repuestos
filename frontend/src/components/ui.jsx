@@ -1,0 +1,357 @@
+import { useEffect } from 'react'
+
+/** Icono de Material Symbols. */
+export function Icon({ name, size = 18, fill = false, className = '' }) {
+  return (
+    <span
+      className={`mso ${fill ? 'mso-fill' : ''} ${className}`}
+      style={{ fontSize: `${size}px` }}
+      aria-hidden="true"
+    >
+      {name}
+    </span>
+  )
+}
+
+const TONOS_BADGE = {
+  exito: 'text-[#065f46] bg-[#ecfdf5] border-[#a7f3d0]',
+  aviso: 'text-[#92400e] bg-[#fffbeb] border-[#fde68a]',
+  error: 'text-[#991b1b] bg-[#fef2f2] border-[#fecaca]',
+  neutro: 'text-on-surface-variant bg-surface-container-low border-outline-variant',
+  info: 'text-primary bg-primary-fixed border-primary-fixed-dim',
+}
+
+export function Badge({ tono = 'neutro', children, className = '' }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 border px-1.5 py-0.5 rounded font-label-sm text-label-sm uppercase tracking-wider ${TONOS_BADGE[tono] || TONOS_BADGE.neutro} ${className}`}
+    >
+      {children}
+    </span>
+  )
+}
+
+const VARIANTES_BOTON = {
+  primary:
+    'bg-primary-container text-on-primary hover:bg-primary disabled:bg-outline-variant disabled:text-outline',
+  secondary:
+    'bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low disabled:text-outline',
+  ghost:
+    'bg-transparent text-on-surface-variant hover:bg-surface-container-low disabled:text-outline',
+  danger: 'bg-error text-on-error hover:bg-[#8f1414] disabled:bg-outline-variant',
+  success:
+    'bg-tertiary-container text-on-tertiary hover:bg-tertiary disabled:bg-outline-variant',
+}
+
+export function Button({
+  variant = 'primary',
+  icon,
+  children,
+  className = '',
+  type = 'button',
+  ...rest
+}) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex items-center justify-center gap-space-xs h-9 px-space-md rounded font-label-md text-label-md transition-colors disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-fixed-dim focus-visible:ring-offset-1 ${VARIANTES_BOTON[variant]} ${className}`}
+      {...rest}
+    >
+      {icon && <Icon name={icon} size={18} />}
+      {children}
+    </button>
+  )
+}
+
+export function Card({ children, className = '', padded = true }) {
+  return (
+    <section
+      className={`bg-surface-container-lowest border border-outline-variant/60 rounded-lg ${padded ? 'p-space-lg' : ''} ${className}`}
+    >
+      {children}
+    </section>
+  )
+}
+
+export function CardTitle({ title, hint, action, icon }) {
+  return (
+    <header className="flex items-start justify-between gap-space-md mb-space-md">
+      <div className="flex items-start gap-space-sm">
+        {icon && <Icon name={icon} size={20} className="text-primary mt-0.5" />}
+        <div>
+          <h2 className="font-headline-md text-headline-md text-on-surface">{title}</h2>
+          {hint && (
+            <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{hint}</p>
+          )}
+        </div>
+      </div>
+      {action}
+    </header>
+  )
+}
+
+export function Field({ label, hint, error, required, children, className = '' }) {
+  return (
+    <label className={`flex flex-col gap-space-xs ${className}`}>
+      <span className="font-label-md text-label-md text-on-surface-variant">
+        {label}
+        {required && <span className="text-error"> *</span>}
+      </span>
+      {children}
+      {hint && !error && (
+        <span className="font-body-sm text-body-sm text-outline">{hint}</span>
+      )}
+      {error && (
+        <span className="font-body-sm text-body-sm text-error flex items-center gap-1">
+          <Icon name="error" size={14} />
+          {error}
+        </span>
+      )}
+    </label>
+  )
+}
+
+const CLASES_CONTROL =
+  'h-9 w-full px-space-md bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-[3px] focus:ring-primary-container/15 transition-all disabled:bg-surface-container-low disabled:text-outline'
+
+export function Input({ className = '', ...rest }) {
+  return <input className={`${CLASES_CONTROL} ${className}`} {...rest} />
+}
+
+export function Select({ className = '', children, ...rest }) {
+  return (
+    <select className={`${CLASES_CONTROL} pr-space-sm cursor-pointer ${className}`} {...rest}>
+      {children}
+    </select>
+  )
+}
+
+export function Textarea({ className = '', rows = 3, ...rest }) {
+  return (
+    <textarea
+      rows={rows}
+      className={`${CLASES_CONTROL} h-auto py-space-sm resize-y ${className}`}
+      {...rest}
+    />
+  )
+}
+
+export function EmptyState({ icon = 'inbox', titulo, detalle, action }) {
+  return (
+    <div className="flex flex-col items-center justify-center text-center gap-space-sm py-space-xl px-space-lg">
+      <div className="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-outline">
+        <Icon name={icon} size={26} />
+      </div>
+      <h3 className="font-headline-sm text-headline-sm text-on-surface">{titulo}</h3>
+      {detalle && (
+        <p className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">{detalle}</p>
+      )}
+      {action && <div className="mt-space-sm">{action}</div>}
+    </div>
+  )
+}
+
+export function Table({ columnas, children, className = '' }) {
+  return (
+    <div className={`overflow-x-auto ${className}`}>
+      <table className="w-full border-collapse">
+        <thead>
+          <tr className="bg-surface border-b border-outline-variant">
+            {columnas.map((c) => (
+              <th
+                key={c.key || c.label}
+                className={`px-space-md py-space-sm text-left font-label-md text-label-md uppercase tracking-wider text-secondary whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''}`}
+              >
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+export function Td({ children, align, className = '' }) {
+  return (
+    <td
+      className={`px-space-md py-space-sm font-body-md text-body-md text-on-surface align-middle ${align === 'right' ? 'text-right' : ''} ${className}`}
+    >
+      {children}
+    </td>
+  )
+}
+
+export function Tr({ children, onClick, className = '' }) {
+  return (
+    <tr
+      onClick={onClick}
+      className={`border-b border-outline-variant/60 last:border-0 ${onClick ? 'cursor-pointer hover:bg-surface-container-low' : ''} ${className}`}
+    >
+      {children}
+    </tr>
+  )
+}
+
+export function Modal({ abierto, onClose, titulo, children, footer, ancho = 'max-w-lg' }) {
+  useEffect(() => {
+    if (!abierto) return
+    const onKey = (e) => e.key === 'Escape' && onClose?.()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [abierto, onClose])
+
+  if (!abierto) return null
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-margin bg-[#0f172a]/60"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full ${ancho} bg-surface-container-lowest rounded-lg shadow-level3 overflow-hidden`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="flex items-center justify-between gap-space-md px-space-lg h-14 bg-inverse-surface text-inverse-on-surface">
+          <h2 className="font-headline-md text-headline-md">{titulo}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="p-1 rounded hover:bg-white/10 transition-colors"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+        <div className="p-space-lg max-h-[70vh] overflow-y-auto">{children}</div>
+        {footer && (
+          <footer className="flex items-center justify-end gap-space-sm px-space-lg py-space-md bg-surface border-t border-outline-variant">
+            {footer}
+          </footer>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function Alerta({ tono = 'aviso', titulo, children, action }) {
+  const estilos = {
+    exito: 'bg-[#ecfdf5] border-[#a7f3d0] text-[#065f46]',
+    aviso: 'bg-[#fffbeb] border-[#fde68a] text-[#92400e]',
+    error: 'bg-[#fef2f2] border-[#fecaca] text-[#991b1b]',
+    info: 'bg-surface-container-low border-primary-fixed-dim text-primary',
+  }
+  const iconos = { exito: 'check_circle', aviso: 'priority_high', error: 'error', info: 'info' }
+  return (
+    <div
+      className={`flex items-start justify-between gap-space-md border rounded-lg p-space-md ${estilos[tono]}`}
+      role={tono === 'error' ? 'alert' : 'status'}
+    >
+      <div className="flex items-start gap-space-sm">
+        <Icon name={iconos[tono]} size={20} className="mt-0.5 shrink-0" />
+        <div>
+          {titulo && (
+            <p className="font-label-md text-label-md uppercase tracking-wider font-bold">
+              {titulo}
+            </p>
+          )}
+          <div className="font-body-sm text-body-sm mt-0.5">{children}</div>
+        </div>
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  )
+}
+
+/** Avatar con iniciales: evita depender de imágenes externas en el demo. */
+export function Avatar({ nombre = '', size = 32, className = '' }) {
+  const iniciales = nombre
+    .replace(/^Tec\.\s*/i, '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+  return (
+    <span
+      className={`inline-flex items-center justify-center rounded-full bg-primary-fixed text-on-primary-fixed font-label-md font-bold shrink-0 ${className}`}
+      style={{ width: size, height: size, fontSize: size * 0.4 }}
+      aria-hidden="true"
+    >
+      {iniciales || '?'}
+    </span>
+  )
+}
+
+/** Miniatura del repuesto por categoría: placeholder local, sin imágenes remotas. */
+const ICONO_CATEGORIA = {
+  'cat-pantalla': 'smartphone',
+  'cat-bateria': 'battery_full',
+  'cat-carga': 'cable',
+  'cat-flex': 'linked_services',
+  'cat-camara': 'photo_camera',
+  'cat-integrado': 'memory',
+}
+
+export function Thumb({ categoriaId, size = 40, className = '' }) {
+  return (
+    <span
+      className={`inline-flex items-center justify-center rounded bg-surface-container text-primary shrink-0 ${className}`}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      <Icon name={ICONO_CATEGORIA[categoriaId] || 'inventory_2'} size={size * 0.55} />
+    </span>
+  )
+}
+
+export function Stat({ icon, etiqueta, valor, tono = 'neutro', hint }) {
+  const tonos = {
+    neutro: 'text-primary bg-surface-container',
+    exito: 'text-[#065f46] bg-[#ecfdf5]',
+    aviso: 'text-[#92400e] bg-[#fffbeb]',
+    error: 'text-[#991b1b] bg-[#fef2f2]',
+  }
+  return (
+    <Card className="flex items-center gap-space-md" padded={false}>
+      <div className="flex items-center gap-space-md p-space-lg w-full">
+        <span
+          className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${tonos[tono]}`}
+        >
+          <Icon name={icon} size={22} />
+        </span>
+        <div className="min-w-0">
+          <p className="font-label-md text-label-md uppercase tracking-wider text-secondary truncate">
+            {etiqueta}
+          </p>
+          <p className="font-headline-lg text-headline-lg text-on-surface tnum">{valor}</p>
+          {hint && (
+            <p className="font-body-sm text-body-sm text-on-surface-variant truncate">{hint}</p>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+export function PageHeader({ titulo, descripcion, acciones, breadcrumb }) {
+  return (
+    <header className="flex flex-col gap-space-sm md:flex-row md:items-end md:justify-between">
+      <div>
+        {breadcrumb}
+        <h1 className="font-headline-xl text-headline-xl-mobile md:text-headline-xl text-on-surface">
+          {titulo}
+        </h1>
+        {descripcion && (
+          <p className="font-body-md text-body-md text-on-surface-variant mt-space-xs max-w-3xl">
+            {descripcion}
+          </p>
+        )}
+      </div>
+      {acciones && <div className="flex items-center gap-space-sm flex-wrap">{acciones}</div>}
+    </header>
+  )
+}

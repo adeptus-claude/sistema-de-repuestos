@@ -1,0 +1,380 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useDemo } from '../context/DemoContext'
+import {
+  Alerta,
+  Badge,
+  Button,
+  Card,
+  CardTitle,
+  EmptyState,
+  Field,
+  Icon,
+  Input,
+  PageHeader,
+  Select,
+  Textarea,
+  Thumb,
+} from '../components/ui'
+import { bs } from '../lib/format'
+
+const VACIO = {
+  nombre: '',
+  sku: '',
+  categoriaId: '',
+  marca: '',
+  modelos: [],
+  descripcion: '',
+  cantidadTotal: 1,
+  precio: '',
+}
+
+export default function FormularioRepuesto({ modo = 'nuevo' }) {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const {
+    categorias,
+    marcas,
+    modelos,
+    publicacionPorId,
+    categoriaPorId,
+    crearPublicacion,
+    actualizarPublicacion,
+    usuarioId,
+  } = useDemo()
+
+  const existente = modo === 'editar' ? publicacionPorId(id) : null
+  const [form, setForm] = useState(existente ? { ...existente } : VACIO)
+  const [errores, setErrores] = useState({})
+
+  if (modo === 'editar' && !existente) {
+    return (
+      <Card>
+        <EmptyState
+          icon="search_off"
+          titulo="Publicación no encontrada"
+          action={<Button onClick={() => navigate('/inventario')}>Volver al inventario</Button>}
+        />
+      </Card>
+    )
+  }
+
+  if (modo === 'editar' && existente.tecnicoId !== usuarioId) {
+    return (
+      <Card>
+        <EmptyState
+          icon="lock"
+          titulo="No puedes editar esta publicación"
+          detalle="Solo el técnico propietario puede modificar su inventario."
+          action={<Button onClick={() => navigate('/inventario')}>Volver al inventario</Button>}
+        />
+      </Card>
+    )
+  }
+
+  const set = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v, ...(k === 'marca' ? { modelos: [] } : {}) }))
+    setErrores((e) => ({ ...e, [k]: undefined }))
+  }
+
+  const alternarModelo = (m) =>
+    setForm((f) => ({
+      ...f,
+      modelos: f.modelos.includes(m) ? f.modelos.filter((x) => x !== m) : [...f.modelos, m],
+    }))
+
+  const validar = () => {
+    const e = {}
+    if (!form.nombre.trim()) e.nombre = 'Indica el nombre del repuesto.'
+    if (!form.sku.trim()) e.sku = 'Indica un código interno o SKU.'
+    if (!form.categoriaId) e.categoriaId = 'Selecciona una categoría.'
+    if (!form.marca) e.marca = 'Selecciona la marca.'
+    if (form.modelos.length === 0) e.modelos = 'Marca al menos un modelo compatible.'
+    const cant = Number(form.cantidadTotal)
+    if (Number.isNaN(cant) || cant < 0) e.cantidadTotal = 'La cantidad debe ser 0 o mayor.'
+    if (modo === 'editar' && cant < existente.cantidadReservada)
+      e.cantidadTotal = `No puede ser menor que las ${existente.cantidadReservada} unidades reservadas.`
+    const precio = Number(form.precio)
+    if (!precio || precio <= 0) e.precio = 'Indica el precio publicado en bolivianos.'
+    setErrores(e)
+    return Object.keys(e).length === 0
+  }
+
+  const enviar = (ev) => {
+    ev.preventDefault()
+    if (!validar()) return
+    const datos = {
+      nombre: form.nombre.trim(),
+      sku: form.sku.trim().toUpperCase(),
+      categoriaId: form.categoriaId,
+      marca: form.marca,
+      modelos: form.modelos,
+      descripcion: form.descripcion.trim(),
+      cantidadTotal: Number(form.cantidadTotal),
+      precio: Number(form.precio),
+    }
+    if (modo === 'editar') {
+      actualizarPublicacion(existente.id, datos)
+      navigate(`/inventario/${existente.id}`)
+    } else {
+      const nuevoId = crearPublicacion(datos)
+      navigate(`/inventario/${nuevoId}`)
+    }
+  }
+
+  const hayErrores = Object.values(errores).some(Boolean)
+
+  return (
+    <>
+      <PageHeader
+        breadcrumb={
+          <nav className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant mb-space-xs">
+            <Link to="/inventario" className="hover:underline text-primary">
+              Mi inventario
+            </Link>
+            <Icon name="chevron_right" size={16} />
+            <span>{modo === 'editar' ? 'Editar repuesto' : 'Registrar repuesto'}</span>
+          </nav>
+        }
+        titulo={modo === 'editar' ? 'Editar repuesto' : 'Registrar nuevo repuesto'}
+        descripcion="Los datos que registres son los que verán los demás técnicos en el catálogo y en el mapa."
+      />
+
+      {hayErrores && (
+        <Alerta tono="error" titulo="Revisa los campos marcados">
+          Hay {Object.values(errores).filter(Boolean).length} campo(s) con datos incompletos o no
+          válidos.
+        </Alerta>
+      )}
+
+      <form onSubmit={enviar} className="grid gap-space-lg xl:grid-cols-3">
+        <div className="xl:col-span-2 flex flex-col gap-space-lg">
+          <Card>
+            <CardTitle icon="inventory_2" title="Identificación del repuesto" />
+            <div className="grid gap-space-md sm:grid-cols-2">
+              <Field
+                label="Nombre del repuesto"
+                required
+                error={errores.nombre}
+                className="sm:col-span-2"
+              >
+                <Input
+                  value={form.nombre}
+                  onChange={(e) => set('nombre', e.target.value)}
+                  placeholder="Ej.: Módulo pantalla Super AMOLED Galaxy A54"
+                />
+              </Field>
+              <Field
+                label="Código interno / SKU"
+                required
+                error={errores.sku}
+                hint="Te sirve para ubicar la pieza en tu puesto."
+              >
+                <Input
+                  value={form.sku}
+                  onChange={(e) => set('sku', e.target.value)}
+                  placeholder="PAN-SAM-A54"
+                  className="tnum uppercase"
+                />
+              </Field>
+              <Field label="Categoría" required error={errores.categoriaId}>
+                <Select
+                  value={form.categoriaId}
+                  onChange={(e) => set('categoriaId', e.target.value)}
+                >
+                  <option value="">Selecciona una categoría</option>
+                  {categorias.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle
+              icon="smartphone"
+              title="Compatibilidad"
+              hint="Elige la marca y marca todos los modelos en los que encaja la pieza."
+            />
+            <div className="flex flex-col gap-space-md">
+              <Field label="Marca" required error={errores.marca} className="sm:max-w-xs">
+                <Select value={form.marca} onChange={(e) => set('marca', e.target.value)}>
+                  <option value="">Selecciona la marca</option>
+                  {marcas.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+
+              <div className="flex flex-col gap-space-xs">
+                <span className="font-label-md text-label-md text-on-surface-variant">
+                  Modelos compatibles <span className="text-error">*</span>
+                </span>
+                {!form.marca ? (
+                  <p className="font-body-sm text-body-sm text-outline">
+                    Selecciona primero una marca para ver sus modelos.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-space-sm">
+                    {(modelos[form.marca] || []).map((m) => {
+                      const activo = form.modelos.includes(m)
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => alternarModelo(m)}
+                          className={`px-space-md h-9 rounded border font-label-md text-label-md transition-colors ${
+                            activo
+                              ? 'bg-primary-fixed border-primary-container text-on-primary-fixed'
+                              : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
+                          }`}
+                        >
+                          {activo && <Icon name="check" size={16} className="mr-1" />}
+                          {m}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                {errores.modelos && (
+                  <span className="font-body-sm text-body-sm text-error flex items-center gap-1">
+                    <Icon name="error" size={14} />
+                    {errores.modelos}
+                  </span>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle icon="description" title="Descripción y fotografías" />
+            <div className="flex flex-col gap-space-md">
+              <Field
+                label="Descripción"
+                hint="Indica el estado de la pieza, si fue probada y qué incluye."
+              >
+                <Textarea
+                  value={form.descripcion}
+                  onChange={(e) => set('descripcion', e.target.value)}
+                  rows={4}
+                  placeholder="Ej.: módulo completo con marco, probado antes del empaque, incluye adhesivo."
+                />
+              </Field>
+
+              <div className="flex flex-col gap-space-xs">
+                <span className="font-label-md text-label-md text-on-surface-variant">
+                  Fotografías del repuesto
+                </span>
+                <div className="border border-dashed border-outline-variant rounded-lg p-space-lg flex flex-col items-center gap-space-sm text-center bg-surface-container-low/50">
+                  <Icon name="add_photo_alternate" size={28} className="text-outline" />
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                    Arrastra las imágenes o selecciónalas desde tu equipo.
+                  </p>
+                  <Button variant="secondary" icon="upload" disabled>
+                    Subir fotografías
+                  </Button>
+                  <p className="font-label-sm text-label-sm text-outline uppercase tracking-wider">
+                    Pendiente de integración con el backend
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-space-lg">
+          <Card>
+            <CardTitle icon="sell" title="Cantidad y precio" />
+            <div className="flex flex-col gap-space-md">
+              <Field
+                label="Cantidad en el puesto"
+                required
+                error={errores.cantidadTotal}
+                hint={
+                  modo === 'editar' && existente.cantidadReservada > 0
+                    ? `${existente.cantidadReservada} unidades están reservadas.`
+                    : 'Unidades físicas que tienes disponibles.'
+                }
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.cantidadTotal}
+                  onChange={(e) => set('cantidadTotal', e.target.value)}
+                  className="tnum"
+                />
+              </Field>
+
+              <Field
+                label="Precio publicado (Bs.)"
+                required
+                error={errores.precio}
+                hint="Es el precio que verán los compradores. La negociación es presencial."
+              >
+                <Input
+                  type="number"
+                  min={1}
+                  step="0.01"
+                  value={form.precio}
+                  onChange={(e) => set('precio', e.target.value)}
+                  placeholder="620.00"
+                  className="tnum"
+                />
+              </Field>
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle icon="preview" title="Vista previa" />
+            <div className="flex items-start gap-space-md">
+              <Thumb categoriaId={form.categoriaId} size={48} />
+              <div className="min-w-0">
+                <p className="font-headline-sm text-headline-sm text-on-surface">
+                  {form.nombre || 'Nombre del repuesto'}
+                </p>
+                <p className="font-label-sm text-label-sm text-outline tnum">
+                  {form.sku ? form.sku.toUpperCase() : 'SKU'}
+                </p>
+                <p className="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">
+                  {categoriaPorId(form.categoriaId)?.nombre || 'Categoría'}
+                </p>
+                <div className="flex flex-wrap gap-space-xs mt-space-sm">
+                  {form.marca && <Badge tono="neutro">{form.marca}</Badge>}
+                  {form.modelos.map((m) => (
+                    <Badge key={m} tono="neutro">
+                      {m}
+                    </Badge>
+                  ))}
+                </div>
+                <p className="font-currency-lg text-currency-lg text-on-surface tnum mt-space-md">
+                  {form.precio ? bs(form.precio) : 'Bs. —'}
+                </p>
+                <p className="font-body-sm text-body-sm text-on-surface-variant tnum">
+                  {Number(form.cantidadTotal) || 0} unidad
+                  {Number(form.cantidadTotal) === 1 ? '' : 'es'}
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="flex flex-col gap-space-sm">
+            <Button type="submit" icon="save" className="h-10">
+              {modo === 'editar' ? 'Guardar cambios' : 'Publicar repuesto'}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => navigate(modo === 'editar' ? `/inventario/${id}` : '/inventario')}
+            >
+              Cancelar
+            </Button>
+          </Card>
+        </div>
+      </form>
+    </>
+  )
+}

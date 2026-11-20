@@ -7,6 +7,7 @@ import Catalogo from './pages/Catalogo'
 import DetalleRepuesto from './pages/DetalleRepuesto'
 import EnviarSolicitud from './pages/EnviarSolicitud'
 import MapaTecnicos from './pages/MapaTecnicos'
+import PerfilTecnico from './pages/PerfilTecnico'
 import MiInventario from './pages/MiInventario'
 import FormularioRepuesto from './pages/FormularioRepuesto'
 import Solicitudes from './pages/Solicitudes'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/repuesto/:id/solicitar" element={<EnviarSolicitud />} />
 
         <Route path="/mapa" element={<MapaTecnicos />} />
+        <Route path="/tecnicos/:id" element={<PerfilTecnico />} />
 
         <Route path="/inventario" element={<MiInventario />} />
         <Route path="/inventario/nuevo" element={<FormularioRepuesto modo="nuevo" />} />

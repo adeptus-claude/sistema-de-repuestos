@@ -1,1 +1,37 @@
-# sistema-de-repuestos
+# Sistema de Repuestos — RepuestoTech
+
+Sistema web de gestión, localización y comercialización de repuestos de celulares entre
+técnicos. Permite publicar repuestos disponibles, buscarlos por marca/modelo/zona, ubicar al
+vendedor más cercano en un mapa, y coordinar la compra y entrega entre técnicos.
+
+## Estructura del proyecto
+
+```
+frontend/   React 19 + Vite — interfaz web (ver frontend/README.md)
+backend/    Node.js + Express + Prisma — API REST (ver backend/README.md)
+```
+
+## Puesta en marcha rápida
+
+Hace falta levantar **ambos** al mismo tiempo, cada uno en su propia terminal:
+
+```bash
+cd backend && npm install && npm run dev    # http://localhost:4000
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+Instrucciones completas (variables de entorno, migraciones, cuentas de demostración) en
+[`backend/README.md`](backend/README.md) y [`frontend/README.md`](frontend/README.md).
+
+## Infraestructura
+
+- **Base de datos**: PostgreSQL en [Neon](https://neon.tech), compartida por el equipo.
+- **Fotos de los repuestos**: [Cloudinary](https://cloudinary.com).
+- El backend no guarda nada en su propio disco — queda listo para desplegarse en cualquier
+  hosting sin perder datos ni archivos entre reinicios.
+
+## Equipo
+
+Ramas de trabajo por integrante/área: `feature/pedro-frontend`, `feature/nicolas-backend`,
+`feature/cristian-redes`, `feature/katerine-testing`, `feature/luis-devops`. El trabajo
+integrado vive en `develop` y `main`.

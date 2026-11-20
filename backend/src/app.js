@@ -1,7 +1,6 @@
 import express from 'express'
 import cors from 'cors'
 import { prisma } from './lib/prisma.js'
-import { CARPETA_UPLOADS } from './lib/upload.js'
 import { authRouter } from './routes/auth.routes.js'
 import { catalogosRouter } from './routes/catalogos.routes.js'
 import { tecnicosRouter } from './routes/tecnicos.routes.js'
@@ -14,7 +13,6 @@ export const app = express()
 
 app.use(cors())
 app.use(express.json())
-app.use('/uploads', express.static(CARPETA_UPLOADS))
 
 app.get('/api/health', async (req, res) => {
   const zonas = await prisma.zona.count()

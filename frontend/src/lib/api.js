@@ -5,6 +5,14 @@ const CLAVE_TOKEN = 'repuestotech.token'
 // origen que la API, fuera del prefijo /api.
 export const ORIGEN_ARCHIVOS = BASE_URL.replace(/\/api\/?$/, '')
 
+// Las fotos de repuestos ahora viven en Cloudinary (URL absoluta). Esta
+// función sigue soportando el formato anterior (ruta relativa /uploads/...)
+// por si queda alguna publicación antigua sin migrar.
+export function urlImagen(imagenUrl) {
+  if (!imagenUrl) return ''
+  return /^https?:\/\//.test(imagenUrl) ? imagenUrl : `${ORIGEN_ARCHIVOS}${imagenUrl}`
+}
+
 export function obtenerToken() {
   try {
     return localStorage.getItem(CLAVE_TOKEN)

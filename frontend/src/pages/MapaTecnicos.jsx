@@ -189,7 +189,7 @@ export default function MapaTecnicos() {
       </Card>
 
       <div className="grid gap-space-lg xl:grid-cols-3">
-        <Card className="xl:col-span-2 overflow-hidden" padded={false}>
+        <Card className="order-2 xl:order-1 xl:col-span-2 overflow-hidden" padded={false}>
           <div className="h-[520px] w-full">
             <MapContainer
               center={usuario?.coords || [-17.3977, -66.1568]}
@@ -242,7 +242,7 @@ export default function MapaTecnicos() {
           </div>
         </Card>
 
-        <Card padded={false} className="flex flex-col max-h-[520px]">
+        <Card padded={false} className="order-1 xl:order-2 flex flex-col max-h-[520px]">
           <div className="px-space-lg py-space-md border-b border-outline-variant">
             <h2 className="font-headline-md text-headline-md text-on-surface">
               {activo ? 'Puesto seleccionado' : 'Puestos cercanos'}
@@ -290,6 +290,14 @@ export default function MapaTecnicos() {
                     </div>
                   )}
                 </dl>
+                <Button
+                  variant="secondary"
+                  icon="person"
+                  className="mt-space-sm w-full"
+                  onClick={() => navigate(`/tecnicos/${activo.id}`)}
+                >
+                  Ver perfil completo
+                </Button>
               </div>
 
               {activo.coincidentes.length === 0 ? (

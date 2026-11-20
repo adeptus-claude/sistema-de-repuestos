@@ -93,6 +93,13 @@ Detalles de la recuperación de contraseña:
 `GET /api/zonas` es público (sin JWT) porque el formulario de registro lo necesita antes de
 que exista una sesión. Las rutas bajo `/api/admin` exigen JWT con rol `admin`.
 
+## Pruebas
+
+`npm test` corre 62 pruebas de la API (Vitest + Supertest): recuperación de contraseña,
+sesión, flujo de compra completo, calificaciones y notificaciones. Necesitan una base de
+pruebas (`TEST_DATABASE_URL`, recomendado: una rama de Neon) o el permiso explícito
+`PRUEBAS_EN_BASE_COMPARTIDA=1`. Detalles en [`tests/README.md`](tests/README.md).
+
 ## Estructura
 
 ```

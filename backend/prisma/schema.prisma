@@ -5,7 +5,7 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   // Cada `include` se resuelve con JOIN en una sola consulta, en vez de una
   // consulta extra por relación. Con la base en otra región (~190 ms por viaje
   // de red), eso es la diferencia entre 1 y 4 viajes por petición.
@@ -48,6 +48,12 @@ enum EstadoSolicitud {
 enum EstadoEntrega {
   pendiente_entrega
   en_proceso
+  finalizada
+  no_concretada
+}
+
+// Antes era texto libre: la base aceptaba cualquier palabra como estado.
+enum EstadoOperacion {
   finalizada
   no_concretada
 }
@@ -103,6 +109,7 @@ model Tecnico {
 
   calificacionesHechas    Calificacion[] @relation("CalificacionAutor")
   calificacionesRecibidas Calificacion[] @relation("CalificacionCalificado")
+  operacionesConfirmadas  Operacion[]    @relation("OperacionConfirmadaPor")
 }
 
 model Publicacion {
@@ -151,7 +158,8 @@ model Solicitud {
   coordinacionHora          String?
   coordinacionObservaciones String?
 
-  operacion Operacion?
+  operacion      Operacion?
+  notificaciones Notificacion[]
 }
 
 model Operacion {
@@ -170,24 +178,31 @@ model Operacion {
   cantidad         Int
   precioPublicado  Float
   modalidadEntrega ModalidadEntrega
-  estado           String
+  estado           EstadoOperacion
+  // Técnico que confirmó la entrega. Opcional: si ya no existe, queda en null.
   confirmadaPorId  String?
+  confirmadaPor    Tecnico?         @relation("OperacionConfirmadaPor", fields: [confirmadaPorId], references: [id], onDelete: SetNull)
   fecha            DateTime         @default(now())
 
   calificaciones Calificacion[]
+  notificaciones Notificacion[]
 }
 
 model Notificacion {
-  id             String   @id @default(uuid())
+  id             String     @id @default(uuid())
   tecnicoId      String
-  tecnico        Tecnico  @relation(fields: [tecnicoId], references: [id])
+  tecnico        Tecnico    @relation(fields: [tecnicoId], references: [id])
   tipo           String
   titulo         String
   detalle        String
+  // A qué solicitud u operación lleva el aviso. Si esa fila se borra, el
+  // aviso se conserva y la referencia queda en null (antes eran texto suelto).
   refSolicitudId String?
+  refSolicitud   Solicitud? @relation(fields: [refSolicitudId], references: [id], onDelete: SetNull)
   refOperacionId String?
-  fecha          DateTime @default(now())
-  leida          Boolean  @default(false)
+  refOperacion   Operacion? @relation(fields: [refOperacionId], references: [id], onDelete: SetNull)
+  fecha          DateTime   @default(now())
+  leida          Boolean    @default(false)
 
   // El historial se pagina por técnico, de la más reciente a la más antigua.
   @@index([tecnicoId, fecha])

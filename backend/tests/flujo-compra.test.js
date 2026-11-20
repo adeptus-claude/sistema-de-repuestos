@@ -128,6 +128,7 @@ describe('Flujo de compra completo', () => {
     expect(r.status).toBe(201)
     operacion = r.body.operacion
     expect(operacion.estado).toBe('finalizada')
+    expect(operacion.confirmadaPorId).toBe(vend.id)
     expect(operacion.numero).toBeGreaterThan(maxAntes)
     expect(await disponibles()).toEqual({ total: 1, reservada: 0 })
   })

@@ -105,7 +105,8 @@ pruebas (`TEST_DATABASE_URL`, recomendado: una rama de Neon) o el permiso explí
 ```
 prisma/
   schema.prisma       Modelo de datos (Usuario, Tecnico, Zona, Categoria,
-                       Publicacion, Solicitud, Operacion, Notificacion, Calificacion)
+                       Publicacion, Solicitud, Operacion, Notificacion, Calificacion).
+                       Diagrama en DBML: ../docs/modelo/esquema.dbml
   migrations/
   seed.js              Carga zonas, categorías, técnicos y publicaciones de ejemplo
   seed-assets/         Imágenes genéricas por categoría (respaldo para el seed, se

@@ -1,0 +1,23 @@
+# Qué NO subir al desplegar con la CLI (`vercel deploy`).
+# Al desplegar desde Git esto es irrelevante, pero con la CLI se sube el
+# contenido de la carpeta local y conviene ser explícito con los secretos.
+
+node_modules
+**/node_modules
+
+# Credenciales del backend: nunca salen de la máquina. En Vercel se configuran
+# como variables de entorno del proyecto.
+#
+# OJO: frontend/.env NO se excluye a propósito. No tiene secretos (solo
+# VITE_API_URL=/api) y Vite lo necesita en el build; sin él, el frontend
+# compilado apuntaría a http://localhost:4000 y no funcionaría en producción.
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Artefactos locales
+frontend/dist
+.logs
+.vercel
+backend/uploads/*
+!backend/uploads/.gitkeep

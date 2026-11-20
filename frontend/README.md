@@ -36,6 +36,9 @@ Contraseña para todas: `demo1234` (cuentas reales, creadas por el seed del back
 |---|---|
 | `carlos.mamani@demo.bo` | Vendedor (ElectroFix Express, La Cancha) |
 | `roberto.vargas@demo.bo` | Comprador (MóvilServ Vargas, Av. Heroínas) |
+| `admin@repuestosmoviles.bo` | Administrador (entra directo al panel `/admin`) |
+
+La lista completa de cuentas está en `../backend/README.md`.
 
 La sesión se guarda como un token JWT en `localStorage` (no los datos del sistema — esos
 siempre se leen de la API). Cerrar sesión o que el token expire borra ese token; los datos
@@ -43,15 +46,32 @@ reales quedan intactos en la base.
 
 ## Pantallas incluidas
 
-Inicio de sesión · Panel del técnico · Catálogo y búsqueda · Detalle de repuesto · Enviar
+**Públicas (sin sesión)**: Inicio de sesión · Registro de técnico (`/registro`, con la
+ubicación del taller marcada en un mapa) · Recuperar contraseña (`/olvide-password`) ·
+Restablecer contraseña (`/restablecer?token=...`).
+
+**Técnico**: Panel del técnico · Catálogo y búsqueda · Detalle de repuesto · Enviar
 solicitud · Mapa de técnicos · Perfil público de un técnico · Mi inventario · Registrar/editar
 repuesto (con foto obligatoria) · Solicitudes recibidas y enviadas · Detalle de solicitud con
 coordinación y confirmación de entrega · Historial de operaciones · Detalle de operación ·
 Centro de notificaciones.
 
-Fuera de alcance por ahora: registro público de técnico (las cuentas se crean por backend/seed
-o, a futuro, por un panel de administrador), recuperación de contraseña, y los paneles de
-administrador en sí.
+**Administrador** (`/admin`): Reportes · Técnicos (activar/suspender) · Categorías ·
+Publicaciones (moderación) · Solicitudes · Operaciones.
+
+`App.jsx` elige el árbol de rutas según la sesión: sin usuario solo existen las rutas
+públicas, y cualquier otra URL muestra el login; con rol `admin` se usa el panel de
+administración; con rol `tecnico`, la app del técnico.
+
+### Recuperación de contraseña
+
+1. En el login, "¿Olvidaste tu contraseña?" lleva a `/olvide-password`.
+2. Se ingresa el correo y el backend genera un enlace válido por 1 hora.
+3. En `/restablecer?token=...` se elige la contraseña nueva (mínimo 8 caracteres). Al
+   guardarla, la sesión se inicia automáticamente.
+
+> En la versión de demostración el enlace **no se envía por correo**: se muestra en la misma
+> pantalla (y en la consola del backend). Ver la advertencia en `../backend/README.md`.
 
 ## Estructura
 
@@ -61,12 +81,14 @@ src/
 ├── context/DemoContext    Adaptador entre la API real y lo que esperan las pantallas.
 │                          Única capa que toca los datos — ver "Conexión con la API".
 ├── data/mockData.js       Solo taxonomía de marcas/modelos (lo único sin tabla propia)
-├── layout/                Sidebar, Topbar y AppLayout
+├── layout/                Sidebar, Topbar y AppLayout (técnico);
+│                          AdminSidebar y AdminLayout (administrador)
 ├── lib/
 │   ├── api.js             Cliente HTTP (fetch), manejo de token JWT y URLs de imágenes
 │   ├── format.js          Bolivianos, fechas, distancias y etiquetas de estado
 │   └── movimiento.js
 └── pages/                 Una pantalla por archivo
+    └── admin/             Pantallas del panel de administrador
 ```
 
 ## Conexión con la API

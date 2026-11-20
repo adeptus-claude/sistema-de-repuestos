@@ -4,6 +4,11 @@ Sistema web de gestión, localización y comercialización de repuestos de celul
 técnicos. Permite publicar repuestos disponibles, buscarlos por marca/modelo/zona, ubicar al
 vendedor más cercano en un mapa, y coordinar la compra y entrega entre técnicos.
 
+Tiene dos roles: **técnico** (se registra solo, publica y compra repuestos) y
+**administrador** (gestiona técnicos y categorías, modera publicaciones y ve reportes). Incluye
+registro público de técnicos y recuperación de contraseña. Por ahora la recuperación funciona
+en modo demostración, sin envío de correo.
+
 ## Estructura del proyecto
 
 ```

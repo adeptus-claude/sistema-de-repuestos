@@ -62,12 +62,14 @@ model Categoria {
 }
 
 model Usuario {
-  id           String        @id @default(uuid())
-  correo       String        @unique
-  passwordHash String
-  rol          Rol           @default(tecnico)
-  estado       EstadoUsuario @default(activo)
-  creadoEn     DateTime      @default(now())
+  id             String        @id @default(uuid())
+  correo         String        @unique
+  passwordHash   String
+  rol            Rol           @default(tecnico)
+  estado         EstadoUsuario @default(activo)
+  creadoEn       DateTime      @default(now())
+  resetToken     String?       @unique
+  resetTokenExp  DateTime?
 
   tecnico Tecnico?
 }

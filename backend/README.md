@@ -98,7 +98,7 @@ que exista una sesión. Las rutas bajo `/api/admin` exigen JWT con rol `admin`.
 ```
 prisma/
   schema.prisma       Modelo de datos (Usuario, Tecnico, Zona, Categoria,
-                       Publicacion, Solicitud, Operacion, Notificacion)
+                       Publicacion, Solicitud, Operacion, Notificacion, Calificacion)
   migrations/
   seed.js              Carga zonas, categorías, técnicos y publicaciones de ejemplo
   seed-assets/         Imágenes genéricas por categoría (respaldo para el seed, se
@@ -111,8 +111,9 @@ src/
                         subida de imágenes a Cloudinary
   middleware/auth.js    requiereAuth / requiereTecnico / requiereAdmin
   routes/               auth, catalogos (zonas/categorías), tecnicos, publicaciones,
-                        solicitudes, operaciones, notificaciones, admin (técnicos,
-                        categorías, moderación de publicaciones, reportes)
+                        solicitudes, operaciones (incluye calificar), notificaciones,
+                        admin (técnicos, categorías, moderación de publicaciones y
+                        de comentarios de calificaciones, reportes)
 ```
 
 ## Base de datos y archivos: por qué están en la nube
@@ -131,6 +132,30 @@ Esto importa porque muchos hostings (sobre todo los serverless, como Vercel) **n
 que el disco del servidor persista** entre peticiones o redeploys — cualquier archivo guardado
 ahí podía desaparecer. Al sacar la base de datos y las fotos del servidor, el backend queda sin
 estado (*stateless*) y se puede desplegar, reiniciar o mover de hosting sin perder nada.
+
+## Calificaciones y reputación
+
+Después de una operación **finalizada**, cada participante califica una vez al otro: el
+comprador al vendedor y el vendedor al comprador. Es de 1 a 5 estrellas, con un comentario
+opcional de hasta 500 caracteres.
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /api/operaciones/:id/calificacion` | Participante | Califica a la otra parte (`{ estrellas, comentario? }`) y le envía una notificación. |
+| `GET /api/tecnicos/:id/calificaciones` | Cualquier sesión | Calificaciones recibidas (las 50 más recientes), con autor y si fue "como vendedor" o "como comprador". |
+| `GET /api/admin/calificaciones` | Admin | Todas, incluido el texto de los comentarios ocultos. |
+| `PATCH /api/admin/calificaciones/:id/comentario` | Admin | Oculta o vuelve a mostrar el comentario. |
+
+- **La calificación es definitiva**: no hay forma de editarla ni de borrarla. Si alguien
+  intenta calificar dos veces la misma operación, recibe 409 (`@@unique([operacionId, autorId])`).
+- **La reputación no se guarda en ninguna tabla.** `GET /api/tecnicos` y `/api/tecnicos/:id`
+  devuelven `reputacion: { promedio, total }` calculada en el momento a partir de las
+  calificaciones, para que nunca quede desactualizada.
+- **Un comentario oculto por el admin no sale de la API** para los técnicos (llega como
+  `comentario: null, comentarioOculto: true`), pero sus estrellas siguen contando en el
+  promedio.
+- La base de datos también rechaza estrellas fuera de 1–5 y que alguien se califique a sí
+  mismo (restricciones `CHECK`). Es una red de seguridad además de la validación del endpoint.
 
 ## Reglas de negocio clave
 

@@ -95,6 +95,7 @@ export function DemoProvider({ children }) {
   const [adminPublicaciones, setAdminPublicaciones] = useState([])
   const [adminSolicitudes, setAdminSolicitudes] = useState([])
   const [adminOperaciones, setAdminOperaciones] = useState([])
+  const [adminCalificaciones, setAdminCalificaciones] = useState([])
   const [reportes, setReportes] = useState(null)
 
   const usuarioId = usuario?.id || null
@@ -189,6 +190,21 @@ export function DemoProvider({ children }) {
     const r = await apiFetch('/admin/operaciones')
     if (r.ok) setAdminOperaciones(r.operaciones.map(aplanarOperacion))
   }, [])
+
+  const cargarAdminCalificaciones = useCallback(async () => {
+    const r = await apiFetch('/admin/calificaciones')
+    if (r.ok) setAdminCalificaciones(r.calificaciones)
+  }, [])
+
+  const alternarComentarioCalificacion = useCallback(
+    async (id) => {
+      const r = await apiFetch(`/admin/calificaciones/${id}/comentario`, { method: 'PATCH' })
+      if (!r.ok) return aviso(r.error, 'error')
+      await cargarAdminCalificaciones()
+      aviso(r.calificacion.comentarioOculto ? 'Comentario ocultado.' : 'Comentario visible otra vez.')
+    },
+    [cargarAdminCalificaciones, aviso],
+  )
 
   const cargarReportes = useCallback(async () => {
     const r = await apiFetch('/admin/reportes')
@@ -391,6 +407,7 @@ export function DemoProvider({ children }) {
     setAdminPublicaciones([])
     setAdminSolicitudes([])
     setAdminOperaciones([])
+    setAdminCalificaciones([])
     setReportes(null)
   }, [])
 
@@ -510,6 +527,28 @@ export function DemoProvider({ children }) {
     [cargarSolicitudes, cargarPublicaciones, cargarOperaciones, aviso],
   )
 
+  // --- Calificaciones -------------------------------------------------------
+  // Recarga técnicos además de operaciones: la reputación del calificado cambia.
+  const calificarOperacion = useCallback(
+    async (operacionId, { estrellas, comentario }) => {
+      const r = await apiFetch(`/operaciones/${operacionId}/calificacion`, {
+        method: 'POST',
+        body: { estrellas, comentario },
+      })
+      if (!r.ok) return r
+      await Promise.all([cargarOperaciones(), cargarTecnicos()])
+      aviso('Calificación enviada. ¡Gracias!')
+      return { ok: true }
+    },
+    [cargarOperaciones, cargarTecnicos, aviso],
+  )
+
+  // Las calificaciones recibidas se piden al abrir un perfil (no se cargan todas
+  // al iniciar sesión).
+  const cargarCalificacionesTecnico = useCallback(async (tecnicoId) => {
+    return apiFetch(`/tecnicos/${tecnicoId}/calificaciones`)
+  }, [])
+
   // --- Notificaciones -------------------------------------------------------
   const misNotificaciones = notificaciones
   const noLeidas = misNotificaciones.filter((n) => !n.leida).length
@@ -564,6 +603,8 @@ export function DemoProvider({ children }) {
     cancelarSolicitud,
     guardarCoordinacion,
     confirmarEntrega,
+    calificarOperacion,
+    cargarCalificacionesTecnico,
     marcarLeida,
     marcarTodasLeidas,
     reiniciarDemo,
@@ -585,6 +626,9 @@ export function DemoProvider({ children }) {
     actualizarCategoria,
     eliminarCategoria,
     alternarEstadoPublicacionAdmin,
+    adminCalificaciones,
+    cargarAdminCalificaciones,
+    alternarComentarioCalificacion,
   }
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>

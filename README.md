@@ -5,9 +5,11 @@ técnicos. Permite publicar repuestos disponibles, buscarlos por marca/modelo/zo
 vendedor más cercano en un mapa, y coordinar la compra y entrega entre técnicos.
 
 Tiene dos roles: **técnico** (se registra solo, publica y compra repuestos) y
-**administrador** (gestiona técnicos y categorías, modera publicaciones y ve reportes). Incluye
-registro público de técnicos y recuperación de contraseña. Por ahora la recuperación funciona
-en modo demostración, sin envío de correo.
+**administrador** (gestiona técnicos y categorías, modera publicaciones y comentarios, y ve
+reportes). Incluye registro público de técnicos, recuperación de contraseña y
+**calificaciones y reputación**: después de cada operación, comprador y vendedor se califican
+mutuamente. Por ahora la recuperación de contraseña funciona en modo demostración, sin envío
+de correo.
 
 ## Estructura del proyecto
 

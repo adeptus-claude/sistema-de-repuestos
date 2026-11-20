@@ -61,11 +61,24 @@ Restablecer contraseña (`/restablecer?token=...`).
 **Técnico**: Panel del técnico · Catálogo y búsqueda · Detalle de repuesto · Enviar
 solicitud · Mapa de técnicos · Perfil público de un técnico · Mi inventario · Registrar/editar
 repuesto (con foto obligatoria) · Solicitudes recibidas y enviadas · Detalle de solicitud con
-coordinación y confirmación de entrega · Historial de operaciones · Detalle de operación ·
-Centro de notificaciones.
+coordinación y confirmación de entrega · Historial de operaciones · Detalle de operación
+(con calificación de la otra parte) · Centro de notificaciones.
 
-**Administrador** (`/admin`): Reportes · Técnicos (activar/suspender) · Categorías ·
-Publicaciones (moderación) · Solicitudes · Operaciones.
+**Administrador** (`/admin`): Reportes · Técnicos (activar/suspender, con su reputación) ·
+Categorías · Publicaciones (moderación) · Solicitudes · Operaciones · Calificaciones
+(ocultar comentarios ofensivos).
+
+### Calificaciones y reputación
+
+- En el **detalle de una operación finalizada**, cada participante califica al otro con 1 a
+  5 estrellas y un comentario opcional. Es definitiva. En el historial de operaciones, las
+  que faltan calificar llevan la marca **Por calificar**.
+- La **reputación** (★ 4.6 (12)) aparece junto al técnico en el catálogo, el detalle del
+  repuesto, el mapa y el detalle de la operación. El **perfil del técnico** muestra el
+  promedio y los comentarios recibidos, indicando si fueron "como vendedor" o "como
+  comprador".
+- Los componentes visuales están en `components/ui.jsx`: `Estrellas`, `Reputacion` y
+  `SelectorEstrellas`.
 
 `App.jsx` elige el árbol de rutas según la sesión: sin usuario solo existen las rutas
 públicas, y cualquier otra URL muestra el login; con rol `admin` se usa el panel de

@@ -25,6 +25,7 @@ import AdminCategorias from './pages/admin/AdminCategorias'
 import AdminPublicaciones from './pages/admin/AdminPublicaciones'
 import AdminSolicitudes from './pages/admin/AdminSolicitudes'
 import AdminOperaciones from './pages/admin/AdminOperaciones'
+import AdminCalificaciones from './pages/admin/AdminCalificaciones'
 
 function AppAdmin() {
   return (
@@ -36,6 +37,7 @@ function AppAdmin() {
         <Route path="publicaciones" element={<AdminPublicaciones />} />
         <Route path="solicitudes" element={<AdminSolicitudes />} />
         <Route path="operaciones" element={<AdminOperaciones />} />
+        <Route path="calificaciones" element={<AdminCalificaciones />} />
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>

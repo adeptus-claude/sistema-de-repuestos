@@ -454,3 +454,84 @@ export function PageHeader({ titulo, descripcion, acciones, breadcrumb }) {
     </header>
   )
 }
+
+// --- Calificaciones -----------------------------------------------------------
+const COLOR_ESTRELLA = 'text-[#d97706]'
+
+/** Fila de 5 estrellas de solo lectura (redondea a la estrella más cercana). */
+export function Estrellas({ valor = 0, size = 16, className = '' }) {
+  const llenas = Math.round(valor)
+  return (
+    <span
+      className={`inline-flex items-center ${className}`}
+      role="img"
+      aria-label={`${valor} de 5 estrellas`}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icon
+          key={n}
+          name="star"
+          size={size}
+          fill={n <= llenas}
+          className={n <= llenas ? COLOR_ESTRELLA : 'text-outline-variant'}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** Reputación compacta: ★ 4.6 (12), o "Sin calificaciones". */
+export function Reputacion({ reputacion, className = '' }) {
+  if (!reputacion?.total) {
+    return (
+      <span className={`font-label-sm text-label-sm text-outline ${className}`}>
+        Sin calificaciones
+      </span>
+    )
+  }
+  return (
+    <span
+      className={`inline-flex items-center gap-1 font-label-md text-label-md text-on-surface tnum ${className}`}
+      title={`${reputacion.promedio} de 5 · ${reputacion.total} ${reputacion.total === 1 ? 'calificación' : 'calificaciones'}`}
+    >
+      <Icon name="star" size={16} fill className={COLOR_ESTRELLA} />
+      {reputacion.promedio.toFixed(1)}
+      <span className="text-outline font-normal">({reputacion.total})</span>
+    </span>
+  )
+}
+
+/** Selector de 1 a 5 estrellas para un formulario. */
+export function SelectorEstrellas({ valor, onChange, size = 32 }) {
+  const [hover, setHover] = useState(0)
+  const mostrado = hover || valor
+  const etiquetas = ['', 'Muy mala', 'Mala', 'Regular', 'Buena', 'Excelente']
+  return (
+    <div className="flex items-center gap-space-sm">
+      <div className="flex" onMouseLeave={() => setHover(0)} role="radiogroup" aria-label="Estrellas">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={valor === n}
+            aria-label={`${n} ${n === 1 ? 'estrella' : 'estrellas'}`}
+            onClick={() => onChange(n)}
+            onMouseEnter={() => setHover(n)}
+            className="p-0.5 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <Icon
+              name="star"
+              size={size}
+              fill={n <= mostrado}
+              className={n <= mostrado ? COLOR_ESTRELLA : 'text-outline-variant'}
+            />
+          </button>
+        ))}
+      </div>
+      <span className="font-label-md text-label-md text-on-surface-variant min-w-[5rem]">
+        {etiquetas[mostrado]}
+      </span>
+    </div>
+  )
+}

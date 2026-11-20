@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
@@ -6,11 +7,94 @@ import {
   Card,
   CardTitle,
   EmptyState,
+  Estrellas,
   FotoRepuesto,
   Icon,
   PageHeader,
+  Reputacion,
 } from '../components/ui'
-import { bs, distanciaKm, distanciaTexto } from '../lib/format'
+import { bs, distanciaKm, distanciaTexto, fechaHora } from '../lib/format'
+
+function TarjetaReputacion({ tecnico }) {
+  const { cargarCalificacionesTecnico } = useDemo()
+  const [calificaciones, setCalificaciones] = useState(null)
+  const total = tecnico.reputacion?.total || 0
+
+  // Se recarga cuando cambia la cantidad (p. ej., justo después de calificar).
+  useEffect(() => {
+    let vigente = true
+    cargarCalificacionesTecnico(tecnico.id).then((r) => {
+      if (vigente) setCalificaciones(r.ok ? r.calificaciones : [])
+    })
+    return () => {
+      vigente = false
+    }
+  }, [tecnico.id, total, cargarCalificacionesTecnico])
+
+  return (
+    <Card>
+      <CardTitle icon="star" title="Reputación" />
+      {total === 0 ? (
+        <EmptyState
+          icon="star_outline"
+          titulo="Sin calificaciones todavía"
+          detalle="Las calificaciones llegan después de cada compra o venta finalizada con otro técnico."
+        />
+      ) : (
+        <div className="flex flex-col gap-space-lg">
+          <div className="flex items-center gap-space-md">
+            <span className="text-[2.5rem] leading-none font-semibold text-on-surface tnum">
+              {tecnico.reputacion.promedio.toFixed(1)}
+            </span>
+            <div className="flex flex-col gap-0.5">
+              <Estrellas valor={tecnico.reputacion.promedio} size={20} />
+              <span className="font-body-sm text-body-sm text-on-surface-variant">
+                {total} {total === 1 ? 'calificación' : 'calificaciones'} de otros técnicos
+              </span>
+            </div>
+          </div>
+
+          {calificaciones === null ? (
+            <p className="font-body-sm text-body-sm text-outline">Cargando comentarios...</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-outline-variant/60">
+              {calificaciones.map((c) => (
+                <li key={c.id} className="py-space-md first:pt-0 flex flex-col gap-space-xs">
+                  <div className="flex items-center justify-between gap-space-sm flex-wrap">
+                    <span className="flex items-center gap-space-sm">
+                      <Estrellas valor={c.estrellas} size={16} />
+                      <Badge tono="neutro">{c.comoVendedor ? 'Como vendedor' : 'Como comprador'}</Badge>
+                    </span>
+                    <span className="font-label-sm text-label-sm text-outline">
+                      {fechaHora(c.creadaEn)}
+                    </span>
+                  </div>
+                  {c.comentarioOculto ? (
+                    <p className="font-body-sm text-body-sm text-outline italic">
+                      Comentario ocultado por el administrador.
+                    </p>
+                  ) : (
+                    c.comentario && (
+                      <p className="font-body-md text-body-md text-on-surface whitespace-pre-line">
+                        “{c.comentario}”
+                      </p>
+                    )
+                  )}
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                    <Link to={`/tecnicos/${c.autor.id}`} className="text-primary hover:underline">
+                      {c.autor.nombreCorto}
+                    </Link>{' '}
+                    · {c.skuNombre}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Card>
+  )
+}
 
 export default function PerfilTecnico() {
   const { id } = useParams()
@@ -58,7 +142,13 @@ export default function PerfilTecnico() {
           </nav>
         }
         titulo={tecnico.taller}
-        descripcion={tecnico.nombreCorto}
+        descripcion={
+          <span className="flex items-center gap-space-sm flex-wrap">
+            {tecnico.nombreCorto}
+            <span className="text-outline">·</span>
+            <Reputacion reputacion={tecnico.reputacion} />
+          </span>
+        }
         acciones={
           <Button
             variant="secondary"
@@ -137,6 +227,8 @@ export default function PerfilTecnico() {
               </div>
             )}
           </Card>
+
+          <TarjetaReputacion tecnico={tecnico} />
         </div>
 
         <div className="flex flex-col gap-space-lg">

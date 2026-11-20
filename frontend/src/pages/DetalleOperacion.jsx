@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
@@ -7,11 +8,123 @@ import {
   Card,
   CardTitle,
   EmptyState,
+  Estrellas,
+  Field,
   Icon,
   FotoRepuesto,
   PageHeader,
+  Reputacion,
+  SelectorEstrellas,
+  Textarea,
 } from '../components/ui'
 import { bs, ETIQUETA_ENTREGA, ETIQUETA_OPERACION, fechaHora, tonoEstado } from '../lib/format'
+
+const MAX_COMENTARIO = 500
+
+function CalificacionMostrada({ calificacion }) {
+  return (
+    <div className="flex flex-col gap-space-xs">
+      <span className="flex items-center gap-space-sm">
+        <Estrellas valor={calificacion.estrellas} size={20} />
+        <span className="font-label-sm text-label-sm text-outline">
+          {fechaHora(calificacion.creadaEn)}
+        </span>
+      </span>
+      {calificacion.comentarioOculto ? (
+        <p className="font-body-sm text-body-sm text-outline italic">
+          El administrador ocultó este comentario.
+        </p>
+      ) : (
+        calificacion.comentario && (
+          <p className="font-body-md text-body-md text-on-surface whitespace-pre-line">
+            “{calificacion.comentario}”
+          </p>
+        )
+      )}
+    </div>
+  )
+}
+
+// Cada participante califica una vez al otro. Es definitiva: tras enviarla
+// solo se muestra.
+function TarjetaCalificaciones({ op, otro }) {
+  const { usuarioId, calificarOperacion } = useDemo()
+  const [estrellas, setEstrellas] = useState(0)
+  const [comentario, setComentario] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  const mia = op.calificaciones?.find((c) => c.autorId === usuarioId)
+  const recibida = op.calificaciones?.find((c) => c.calificadoId === usuarioId)
+
+  const enviar = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (!estrellas) return setError('Elige de 1 a 5 estrellas.')
+    setEnviando(true)
+    const r = await calificarOperacion(op.id, { estrellas, comentario: comentario.trim() })
+    setEnviando(false)
+    if (!r.ok) setError(r.error)
+  }
+
+  return (
+    <Card>
+      <CardTitle icon="star" title="Calificaciones" />
+      <div className="flex flex-col gap-space-lg">
+        <section className="flex flex-col gap-space-sm">
+          <h3 className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+            Tu calificación a {otro?.nombreCorto || 'la otra parte'}
+          </h3>
+          {mia ? (
+            <CalificacionMostrada calificacion={mia} />
+          ) : (
+            <form onSubmit={enviar} className="flex flex-col gap-space-md">
+              {error && (
+                <Alerta tono="error" titulo="No se pudo enviar">
+                  {error}
+                </Alerta>
+              )}
+              <SelectorEstrellas valor={estrellas} onChange={setEstrellas} />
+              <Field
+                label="Comentario (opcional)"
+                hint={`${comentario.length}/${MAX_COMENTARIO} · Cuenta cómo fue la entrega, la calidad del repuesto o la puntualidad.`}
+              >
+                <Textarea
+                  value={comentario}
+                  maxLength={MAX_COMENTARIO}
+                  onChange={(e) => setComentario(e.target.value)}
+                  placeholder="Ej.: Repuesto original, entrega puntual en el taller."
+                />
+              </Field>
+              <div className="flex flex-wrap items-center gap-space-md">
+                <Button type="submit" icon="send" disabled={enviando}>
+                  {enviando ? 'Enviando...' : 'Enviar calificación'}
+                </Button>
+                <span className="font-body-sm text-body-sm text-outline flex items-center gap-space-xs">
+                  <Icon name="info" size={16} />
+                  Una vez enviada no se puede modificar.
+                </span>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-space-sm pt-space-md border-t border-outline-variant">
+          <h3 className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+            Calificación que recibiste
+          </h3>
+          {recibida ? (
+            <CalificacionMostrada calificacion={recibida} />
+          ) : (
+            <p className="font-body-sm text-body-sm text-on-surface-variant">
+              {otro?.nombreCorto || 'La otra parte'} todavía no te calificó.
+            </p>
+          )}
+        </section>
+      </div>
+    </Card>
+  )
+}
 
 function Dato({ etiqueta, children, className = '' }) {
   return (
@@ -153,6 +266,10 @@ export default function DetalleOperacion() {
             </p>
           </Card>
 
+          {op.estado === 'finalizada' && (
+            <TarjetaCalificaciones op={op} otro={soyVendedor ? comprador : vendedor} />
+          )}
+
           {solicitud?.coordinacion && (
             <Card>
               <CardTitle icon="local_shipping" title="Coordinación registrada" />
@@ -192,6 +309,7 @@ export default function DetalleOperacion() {
                   <span className="font-body-sm text-body-sm text-on-surface-variant">
                     {p.t?.nombreCorto}
                   </span>
+                  <Reputacion reputacion={p.t?.reputacion} />
                   <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
                     <Icon name="location_on" size={16} className="text-outline" />
                     {zonaPorId(p.t?.zonaId)?.nombre}

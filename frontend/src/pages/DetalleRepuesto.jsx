@@ -10,6 +10,7 @@ import {
   Icon,
   PageHeader,
   FotoRepuesto,
+  Reputacion,
 } from '../components/ui'
 import { bs, distanciaKm, distanciaTexto, tonoEstado } from '../lib/format'
 
@@ -246,6 +247,7 @@ export default function DetalleRepuesto() {
                 <p className="font-body-sm text-body-sm text-on-surface-variant">
                   {vendedor?.nombreCorto}
                 </p>
+                <Reputacion reputacion={vendedor?.reputacion} className="mt-space-xs" />
               </div>
               <Dato etiqueta="Dirección del puesto">{vendedor?.direccion}</Dato>
               <Dato etiqueta="Zona">{zonaPorId(vendedor?.zonaId)?.nombre}</Dato>

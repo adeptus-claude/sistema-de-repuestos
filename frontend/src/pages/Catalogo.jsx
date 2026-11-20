@@ -12,6 +12,7 @@ import {
   Icon,
   Input,
   PageHeader,
+  Reputacion,
   Select,
 } from '../components/ui'
 import { bs, distanciaKm, distanciaTexto, tonoEstado } from '../lib/format'
@@ -356,6 +357,7 @@ export default function Catalogo() {
                       <Icon name="store" size={16} className="text-primary shrink-0" />
                       {p.tecnico?.taller}
                     </button>
+                    <Reputacion reputacion={tecnicoPorId(p.tecnicoId)?.reputacion} />
                     <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
                       <Icon name="location_on" size={16} className="text-outline shrink-0" />
                       <span className="truncate">{zonaPorId(p.tecnico?.zonaId)?.nombre}</span>

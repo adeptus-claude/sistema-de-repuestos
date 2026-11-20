@@ -49,27 +49,27 @@ enum EstadoEntrega {
 }
 
 model Zona {
-  id       String @id @default(uuid())
+  id       String    @id @default(uuid())
   nombre   String
   ciudad   String
   tecnicos Tecnico[]
 }
 
 model Categoria {
-  id            String @id @default(uuid())
+  id            String        @id @default(uuid())
   nombre        String
   publicaciones Publicacion[]
 }
 
 model Usuario {
-  id             String        @id @default(uuid())
-  correo         String        @unique
-  passwordHash   String
-  rol            Rol           @default(tecnico)
-  estado         EstadoUsuario @default(activo)
-  creadoEn       DateTime      @default(now())
-  resetToken     String?       @unique
-  resetTokenExp  DateTime?
+  id            String        @id @default(uuid())
+  correo        String        @unique
+  passwordHash  String
+  rol           Rol           @default(tecnico)
+  estado        EstadoUsuario @default(activo)
+  creadoEn      DateTime      @default(now())
+  resetToken    String?       @unique
+  resetTokenExp DateTime?
 
   tecnico Tecnico?
 }
@@ -96,6 +96,9 @@ model Tecnico {
   operacionesCompra Operacion[]    @relation("OperacionComprador")
   operacionesVenta  Operacion[]    @relation("OperacionVendedor")
   notificaciones    Notificacion[]
+
+  calificacionesHechas    Calificacion[] @relation("CalificacionAutor")
+  calificacionesRecibidas Calificacion[] @relation("CalificacionCalificado")
 }
 
 model Publicacion {
@@ -137,9 +140,9 @@ model Solicitud {
   creadaEn         DateTime         @default(now())
   respondidaEn     DateTime?
 
-  coordinacionFecha          String?
-  coordinacionHora           String?
-  coordinacionObservaciones  String?
+  coordinacionFecha         String?
+  coordinacionHora          String?
+  coordinacionObservaciones String?
 
   operacion Operacion?
 }
@@ -161,6 +164,8 @@ model Operacion {
   estado           String
   confirmadaPorId  String?
   fecha            DateTime         @default(now())
+
+  calificaciones Calificacion[]
 }
 
 model Notificacion {
@@ -174,4 +179,25 @@ model Notificacion {
   refOperacionId String?
   fecha          DateTime @default(now())
   leida          Boolean  @default(false)
+}
+
+// Cada participante de una operación finalizada califica una vez al otro
+// (1 a 5 estrellas, comentario opcional). Es definitiva: no se edita ni se borra.
+// El admin puede ocultar el comentario (comentarioOculto); las estrellas siguen
+// contando en la reputación, que se calcula al vuelo (no se guarda aparte).
+model Calificacion {
+  id               String    @id @default(uuid())
+  operacionId      String
+  operacion        Operacion @relation(fields: [operacionId], references: [id])
+  autorId          String
+  autor            Tecnico   @relation("CalificacionAutor", fields: [autorId], references: [id])
+  calificadoId     String
+  calificado       Tecnico   @relation("CalificacionCalificado", fields: [calificadoId], references: [id])
+  estrellas        Int
+  comentario       String?
+  comentarioOculto Boolean   @default(false)
+  creadaEn         DateTime  @default(now())
+
+  @@unique([operacionId, autorId])
+  @@index([calificadoId])
 }

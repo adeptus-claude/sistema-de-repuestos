@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 import { prisma } from '../lib/prisma.js'
 import { firmarToken } from '../lib/jwt.js'
 import { requiereAuth } from '../middleware/auth.js'
@@ -7,7 +8,7 @@ import { requiereAuth } from '../middleware/auth.js'
 export const authRouter = Router()
 
 function sinPassword(usuario) {
-  const { passwordHash, ...resto } = usuario
+  const { passwordHash, resetToken, resetTokenExp, ...resto } = usuario
   return resto
 }
 
@@ -123,6 +124,74 @@ authRouter.get('/me', requiereAuth, async (req, res, next) => {
       include: { tecnico: { include: { zona: true } } },
     })
     res.json({ ok: true, usuario: sinPassword(usuario) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Modo demo: no se envía un correo real. El enlace se devuelve en la
+// respuesta (y se registra en consola) para que la pantalla lo muestre
+// directamente. Cambiar por un envío de correo real es solo tocar este
+// endpoint — el resto del flujo (token, expiración, restablecer) no cambia.
+authRouter.post('/olvide-password', async (req, res, next) => {
+  try {
+    const correo = (req.body.correo || '').trim().toLowerCase()
+    if (!correo) {
+      return res.status(400).json({ ok: false, error: 'Indica tu correo electrónico.' })
+    }
+
+    const usuario = await prisma.usuario.findUnique({ where: { correo } })
+    if (!usuario) {
+      return res.status(404).json({ ok: false, error: 'No existe una cuenta con ese correo.' })
+    }
+
+    const token = crypto.randomBytes(32).toString('hex')
+    const resetTokenExp = new Date(Date.now() + 60 * 60 * 1000)
+    await prisma.usuario.update({
+      where: { id: usuario.id },
+      data: { resetToken: token, resetTokenExp },
+    })
+
+    console.log(`[recuperación de contraseña] ${correo} -> /restablecer?token=${token}`)
+    res.json({ ok: true, token })
+  } catch (err) {
+    next(err)
+  }
+})
+
+authRouter.post('/restablecer-password', async (req, res, next) => {
+  try {
+    const { token, password } = req.body
+    if (!token || !password) {
+      return res.status(400).json({ ok: false, error: 'Faltan campos obligatorios.' })
+    }
+    if (password.length < 8) {
+      return res
+        .status(400)
+        .json({ ok: false, error: 'La contraseña debe tener al menos 8 caracteres.' })
+    }
+
+    const usuario = await prisma.usuario.findUnique({ where: { resetToken: token } })
+    if (!usuario || !usuario.resetTokenExp || usuario.resetTokenExp.getTime() < Date.now()) {
+      return res
+        .status(400)
+        .json({ ok: false, error: 'El enlace no es válido o ya expiró. Solicita uno nuevo.' })
+    }
+    if (usuario.estado !== 'activo') {
+      return res
+        .status(403)
+        .json({ ok: false, error: 'La cuenta está suspendida. Contacta al administrador.' })
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10)
+    const actualizado = await prisma.usuario.update({
+      where: { id: usuario.id },
+      data: { passwordHash, resetToken: null, resetTokenExp: null },
+      include: { tecnico: true },
+    })
+
+    const jwt = firmarToken({ sub: actualizado.id, rol: actualizado.rol })
+    res.json({ ok: true, token: jwt, usuario: sinPassword(actualizado) })
   } catch (err) {
     next(err)
   }

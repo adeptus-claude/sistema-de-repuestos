@@ -32,7 +32,7 @@ cp .env.example .env
 # Cloudinary), JWT_SECRET (cualquier string largo)
 
 npx prisma migrate deploy   # aplica las migraciones existentes a la base de Neon
-npm run seed                 # carga zonas, categorías y las 5 cuentas de técnico de demostración
+npm run seed                 # carga zonas, categorías, las 5 cuentas de técnico y la de administrador
 npm run dev                  # http://localhost:4000
 ```
 
@@ -45,13 +45,47 @@ npm run dev                  # http://localhost:4000
 
 Contraseña para todas: `demo1234`
 
-| Correo | Taller |
-|---|---|
-| carlos.mamani@demo.bo | ElectroFix Express — La Cancha |
-| roberto.vargas@demo.bo | MóvilServ Vargas — Av. Heroínas |
-| lucia.choque@demo.bo | TecniCel Quillacollo |
-| marco.penaranda@demo.bo | Servicel Cochabamba — El Prado |
-| daniela.ortiz@demo.bo | Ortiz Celulares — Zona América (cuenta suspendida) |
+| Correo | Rol | Taller |
+|---|---|---|
+| admin@repuestosmoviles.bo | Administrador | — (sin perfil de técnico) |
+| carlos.mamani@demo.bo | Técnico | ElectroFix Express — La Cancha |
+| roberto.vargas@demo.bo | Técnico | MóvilServ Vargas — Av. Heroínas |
+| lucia.choque@demo.bo | Técnico | TecniCel Quillacollo |
+| marco.penaranda@demo.bo | Técnico | Servicel Cochabamba — El Prado |
+| daniela.ortiz@demo.bo | Técnico | Ortiz Celulares — Zona América (cuenta suspendida) |
+
+Los técnicos nuevos también pueden crear su cuenta desde la pantalla de registro del frontend
+(`POST /api/auth/register`).
+
+## Autenticación
+
+Todas las rutas van bajo `/api/auth`:
+
+| Método y ruta | Auth | Qué hace |
+|---|---|---|
+| `POST /register` | — | Crea un `Usuario` técnico con su `Tecnico` (taller, zona, ubicación, horario). Devuelve JWT. |
+| `POST /login` | — | Devuelve JWT. Rechaza cuentas suspendidas (403). |
+| `GET /me` | JWT | Usuario de la sesión actual, con su perfil de técnico. |
+| `POST /olvide-password` | — | Genera un token de recuperación (64 hex, válido 1 hora) para el correo indicado. |
+| `POST /restablecer-password` | — | Recibe `{ token, password }`, cambia la contraseña y devuelve un JWT (inicia sesión automáticamente). |
+
+Detalles de la recuperación de contraseña:
+
+- El token se guarda en `Usuario.resetToken` / `Usuario.resetTokenExp`, es de **un solo uso**
+  (se borra al restablecer) y pedir uno nuevo invalida el anterior.
+- La contraseña nueva debe tener al menos 8 caracteres.
+- Una cuenta suspendida no puede restablecer su contraseña (403), igual que en el login.
+- Ninguna respuesta incluye `passwordHash`, `resetToken` ni `resetTokenExp`.
+
+> ⚠️ **Modo demostración**: todavía no se envía un correo. `/olvide-password` devuelve el
+> token en la respuesta (y lo imprime en la consola del backend) para que el frontend muestre
+> el enlace directamente. Eso significa que cualquiera que conozca un correo puede cambiar su
+> contraseña, y el 404 revela qué correos tienen cuenta. **Antes de pasar a producción** hay
+> que enviar el enlace por correo, no devolver el token y responder siempre lo mismo exista o
+> no la cuenta. Solo hace falta cambiar ese endpoint; el resto del flujo queda igual.
+
+`GET /api/zonas` es público (sin JWT) porque el formulario de registro lo necesita antes de
+que exista una sesión. Las rutas bajo `/api/admin` exigen JWT con rol `admin`.
 
 ## Estructura
 
@@ -69,9 +103,10 @@ src/
   server.js             Punto de entrada
   lib/                  prisma client, JWT, manejo de errores, notificaciones,
                         subida de imágenes a Cloudinary
-  middleware/auth.js    requiereAuth / requiereTecnico
+  middleware/auth.js    requiereAuth / requiereTecnico / requiereAdmin
   routes/               auth, catalogos (zonas/categorías), tecnicos, publicaciones,
-                        solicitudes, operaciones, notificaciones
+                        solicitudes, operaciones, notificaciones, admin (técnicos,
+                        categorías, moderación de publicaciones, reportes)
 ```
 
 ## Base de datos y archivos: por qué están en la nube

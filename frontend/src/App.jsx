@@ -3,6 +3,9 @@ import { useDemo } from './context/DemoContext'
 import AppLayout from './layout/AppLayout'
 import AdminLayout from './layout/AdminLayout'
 import Login from './pages/Login'
+import Registro from './pages/Registro'
+import OlvidePassword from './pages/OlvidePassword'
+import RestablecerPassword from './pages/RestablecerPassword'
 import Inicio from './pages/Inicio'
 import Catalogo from './pages/Catalogo'
 import DetalleRepuesto from './pages/DetalleRepuesto'
@@ -75,7 +78,16 @@ function AppTecnico() {
 export default function App() {
   const { usuario } = useDemo()
 
-  if (!usuario) return <Login />
+  if (!usuario) {
+    return (
+      <Routes>
+        <Route path="/registro" element={<Registro />} />
+        <Route path="/olvide-password" element={<OlvidePassword />} />
+        <Route path="/restablecer" element={<RestablecerPassword />} />
+        <Route path="*" element={<Login />} />
+      </Routes>
+    )
+  }
   if (usuario.rol === 'admin') return <AppAdmin />
   return <AppTecnico />
 }

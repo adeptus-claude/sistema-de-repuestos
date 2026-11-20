@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import { Alerta, Button, Field, Icon, Input } from '../components/ui'
 
@@ -160,14 +161,24 @@ export default function Login() {
                 <input type="checkbox" className="accent-[#2563eb]" defaultChecked />
                 Mantener sesión abierta
               </label>
-              <span className="font-body-sm text-body-sm text-outline">
+              <Link
+                to="/olvide-password"
+                className="font-body-sm text-body-sm text-primary hover:underline"
+              >
                 ¿Olvidaste tu contraseña?
-              </span>
+              </Link>
             </div>
             <Button type="submit" icon="login" className="w-full h-10" disabled={enviando}>
               {enviando ? 'Entrando...' : 'Entrar al sistema'}
             </Button>
           </form>
+
+          <p className="text-center font-body-sm text-body-sm text-on-surface-variant">
+            ¿Eres técnico y no tienes cuenta?{' '}
+            <Link to="/registro" className="text-primary font-semibold hover:underline">
+              Regístrate aquí
+            </Link>
+          </p>
 
           <div className="border border-outline-variant rounded-lg bg-surface-container-lowest p-space-md flex flex-col gap-space-sm">
             <p className="font-label-md text-label-md uppercase tracking-wider text-secondary">

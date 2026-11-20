@@ -348,6 +348,38 @@ export function DemoProvider({ children }) {
     [cargarTodo, cargarTodoAdmin],
   )
 
+  const registrarTecnico = useCallback(
+    async (datos) => {
+      const r = await apiFetch('/auth/register', { method: 'POST', body: datos, auth: false })
+      if (!r.ok) return r
+      guardarToken(r.token)
+      setUsuario(aplanarUsuario(r.usuario))
+      await cargarTodo()
+      return { ok: true }
+    },
+    [cargarTodo],
+  )
+
+  const solicitarRecuperacion = useCallback(async (correo) => {
+    return apiFetch('/auth/olvide-password', { method: 'POST', body: { correo }, auth: false })
+  }, [])
+
+  const restablecerPassword = useCallback(
+    async (token, password) => {
+      const r = await apiFetch('/auth/restablecer-password', {
+        method: 'POST',
+        body: { token, password },
+        auth: false,
+      })
+      if (!r.ok) return r
+      guardarToken(r.token)
+      setUsuario(aplanarUsuario(r.usuario))
+      await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
+      return { ok: true }
+    },
+    [cargarTodo, cargarTodoAdmin],
+  )
+
   const cerrarSesion = useCallback(() => {
     guardarToken(null)
     setUsuario(null)
@@ -499,6 +531,7 @@ export function DemoProvider({ children }) {
     // catálogos
     tecnicos,
     zonas,
+    cargarZonas,
     categorias,
     marcas: MARCAS,
     modelos: MODELOS,
@@ -519,6 +552,9 @@ export function DemoProvider({ children }) {
     estadoPublicacion,
     // acciones
     iniciarSesion,
+    registrarTecnico,
+    solicitarRecuperacion,
+    restablecerPassword,
     cerrarSesion,
     crearPublicacion,
     actualizarPublicacion,

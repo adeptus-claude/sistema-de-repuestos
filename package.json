@@ -4,6 +4,7 @@
   "description": "Atajos para levantar backend y frontend juntos desde la carpeta raíz.",
   "scripts": {
     "postinstall": "cd backend && npm install && cd ../frontend && npm install",
+    "test": "cd backend && npm test",
     "dev": "concurrently --names backend,frontend --prefix-colors blue,green \"cd backend && npm run dev\" \"cd frontend && npm run dev\""
   },
   "devDependencies": {

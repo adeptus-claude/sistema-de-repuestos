@@ -205,7 +205,16 @@ solicitudesRouter.patch('/:id/rechazar', requiereAuth, requiereTecnico, async (r
 
 solicitudesRouter.patch('/:id/coordinacion', requiereAuth, requiereTecnico, async (req, res, next) => {
   try {
-    const { punto, fecha, hora, observaciones } = req.body
+    const { fecha, hora, observaciones } = req.body
+
+    if (fecha && hora) {
+      const cuando = new Date(`${fecha}T${hora}`)
+      if (Number.isNaN(cuando.getTime()) || cuando.getTime() < Date.now()) {
+        return res
+          .status(400)
+          .json({ ok: false, error: 'La fecha y hora de entrega no pueden estar en el pasado.' })
+      }
+    }
 
     const actualizada = await prisma.$transaction(async (tx) => {
       const sol = await tx.solicitud.findUnique({ where: { id: req.params.id } })
@@ -220,7 +229,6 @@ solicitudesRouter.patch('/:id/coordinacion', requiereAuth, requiereTecnico, asyn
       const solActualizada = await tx.solicitud.update({
         where: { id: sol.id },
         data: {
-          coordinacionPunto: punto || null,
           coordinacionFecha: fecha || null,
           coordinacionHora: hora || null,
           coordinacionObservaciones: observaciones || null,

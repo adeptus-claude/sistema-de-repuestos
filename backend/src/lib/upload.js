@@ -1,24 +1,19 @@
-import fs from 'fs'
 import multer from 'multer'
-import path from 'path'
+import { v2 as cloudinary } from 'cloudinary'
 import { ApiError } from './apiError.js'
 
-export const CARPETA_UPLOADS = path.join(process.cwd(), 'uploads')
-fs.mkdirSync(CARPETA_UPLOADS, { recursive: true })
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+})
 
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
 
-const storage = multer.diskStorage({
-  destination: CARPETA_UPLOADS,
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg'
-    const nombre = `${Date.now()}-${Math.random().toString(16).slice(2, 10)}${ext}`
-    cb(null, nombre)
-  },
-})
-
+// En memoria, no en disco: el archivo se sube a Cloudinary y no queda
+// rastro en el servidor, así que sobrevive a cualquier redeploy.
 const subirImagen = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!TIPOS_PERMITIDOS.includes(file.mimetype)) {
@@ -35,4 +30,10 @@ export function conImagen(req, res, next) {
     if (err) return next(new ApiError(400, err.message || 'No se pudo procesar la imagen.'))
     next()
   })
+}
+
+export async function subirACloudinary(buffer, mimetype) {
+  const dataUri = `data:${mimetype};base64,${buffer.toString('base64')}`
+  const resultado = await cloudinary.uploader.upload(dataUri, { folder: 'repuestos-moviles' })
+  return resultado.secure_url
 }

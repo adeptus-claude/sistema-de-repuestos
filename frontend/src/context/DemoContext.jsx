@@ -14,9 +14,8 @@ function aplanarTecnico(t) {
 function aplanarSolicitud(s) {
   return {
     ...s,
-    coordinacion: s.coordinacionPunto
+    coordinacion: s.coordinacionFecha
       ? {
-          punto: s.coordinacionPunto,
           fecha: s.coordinacionFecha,
           hora: s.coordinacionHora,
           observaciones: s.coordinacionObservaciones,
@@ -33,16 +32,27 @@ function aplanarOperacion(o) {
 // foto), así que se construye un FormData en vez de enviar JSON.
 function formDataPublicacion(datos) {
   const fd = new FormData()
-  const { nombre, sku, categoriaId, marca, modelos, descripcion, cantidadTotal, precio, imagen } =
-    datos
+  const {
+    nombre,
+    sku,
+    categoriaId,
+    marca,
+    modelos,
+    descripcion,
+    cantidadTotal,
+    precio,
+    precioNegociable,
+    imagen,
+  } = datos
   if (nombre !== undefined) fd.append('nombre', nombre)
-  if (sku !== undefined) fd.append('sku', sku)
+  if (sku !== undefined) fd.append('sku', sku || '')
   if (categoriaId !== undefined) fd.append('categoriaId', categoriaId)
   if (marca !== undefined) fd.append('marca', marca)
   if (modelos !== undefined) fd.append('modelos', JSON.stringify(modelos))
   if (descripcion !== undefined) fd.append('descripcion', descripcion)
   if (cantidadTotal !== undefined) fd.append('cantidadTotal', cantidadTotal)
   if (precio !== undefined) fd.append('precio', precio)
+  if (precioNegociable !== undefined) fd.append('precioNegociable', precioNegociable ? 'true' : 'false')
   if (imagen instanceof File) fd.append('imagen', imagen)
   return fd
 }
@@ -163,6 +173,14 @@ export function DemoProvider({ children }) {
     // Solo debe ejecutarse una vez, al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Con sesión activa, revisa cada 30s si hay notificaciones nuevas (otro
+  // técnico puede generarlas en cualquier momento, sin que recarguemos la página).
+  useEffect(() => {
+    if (!usuarioId) return
+    const id = setInterval(cargarNotificaciones, 30000)
+    return () => clearInterval(id)
+  }, [usuarioId, cargarNotificaciones])
 
   const tecnicoPorId = useCallback((id) => tecnicos.find((t) => t.id === id), [tecnicos])
   const zonaPorId = useCallback((id) => zonas.find((z) => z.id === id), [zonas])

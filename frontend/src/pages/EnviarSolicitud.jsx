@@ -240,7 +240,10 @@ export default function EnviarSolicitud() {
                 <dt className="font-body-sm text-body-sm text-on-surface-variant">
                   Precio unitario
                 </dt>
-                <dd className="font-currency-md text-currency-md tnum">{bs(pub.precio)}</dd>
+                <dd className="font-currency-md text-currency-md tnum flex items-center gap-space-xs">
+                  {bs(pub.precio)}
+                  {pub.precioNegociable && <Badge tono="info">Negociable</Badge>}
+                </dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="font-body-sm text-body-sm text-on-surface-variant">Cantidad</dt>
@@ -272,6 +275,18 @@ export default function EnviarSolicitud() {
               <Icon name="schedule" size={16} className="text-outline" />
               {vendedor?.horario}
             </p>
+            <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs tnum">
+              <Icon name="call" size={16} className="text-outline" />
+              {vendedor?.celular}
+            </p>
+            <Button
+              variant="secondary"
+              icon="person"
+              className="mt-space-sm w-full"
+              onClick={() => navigate(`/tecnicos/${vendedor?.id}`)}
+            >
+              Ver perfil completo
+            </Button>
           </Card>
         </div>
       </div>

@@ -56,7 +56,7 @@ function Linea({ solicitud }) {
     {
       t: 'Entrega coordinada',
       d: solicitud.coordinacion
-        ? `${solicitud.coordinacion.fecha} ${solicitud.coordinacion.hora} · ${solicitud.coordinacion.punto}`
+        ? `${solicitud.coordinacion.fecha} ${solicitud.coordinacion.hora}`
         : 'Sin datos registrados',
       hecho: !!solicitud.coordinacion,
     },
@@ -140,8 +140,9 @@ export default function DetalleSolicitud() {
   const [modal, setModal] = useState(null) // 'aceptar' | 'rechazar' | 'cancelar' | 'confirmar'
   const [error, setError] = useState('')
   const [coord, setCoord] = useState(
-    solicitud?.coordinacion || { punto: '', fecha: '', hora: '', observaciones: '' },
+    solicitud?.coordinacion || { fecha: '', hora: '', observaciones: '' },
   )
+  const hoyISO = new Date().toISOString().slice(0, 10)
 
   if (!solicitud) {
     return (
@@ -185,9 +186,10 @@ export default function DetalleSolicitud() {
   const guardarCoord = async (e) => {
     e.preventDefault()
     setError('')
-    if (!coord.punto.trim() || !coord.fecha || !coord.hora)
-      return setError('Completa el punto de entrega, la fecha y la hora.')
-    const r = await guardarCoordinacion(solicitud.id, { ...coord, punto: coord.punto.trim() })
+    if (!coord.fecha || !coord.hora) return setError('Completa la fecha y la hora.')
+    if (new Date(`${coord.fecha}T${coord.hora}`).getTime() < Date.now())
+      return setError('La fecha y hora de entrega no pueden estar en el pasado.')
+    const r = await guardarCoordinacion(solicitud.id, coord)
     if (!r.ok) return setError(r.error)
   }
 
@@ -354,26 +356,16 @@ export default function DetalleSolicitud() {
               />
             ) : puedeCoordinar ? (
               <form onSubmit={guardarCoord} className="flex flex-col gap-space-md">
+                <Dato etiqueta="Lugar de entrega">
+                  {solicitud.modalidadEntrega === 'presencial'
+                    ? `Recoges en el taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
+                    : `El vendedor lo envía desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
+                </Dato>
                 <div className="grid gap-space-md sm:grid-cols-2">
-                  <Field
-                    label="Punto de entrega"
-                    required
-                    className="sm:col-span-2"
-                    hint={
-                      solicitud.modalidadEntrega === 'presencial'
-                        ? 'Dirección del puesto o lugar acordado.'
-                        : 'Punto de despacho o persona que llevará el envío.'
-                    }
-                  >
-                    <Input
-                      value={coord.punto}
-                      onChange={(e) => setCoord({ ...coord, punto: e.target.value })}
-                      placeholder={vendedor?.direccion}
-                    />
-                  </Field>
                   <Field label="Fecha" required>
                     <Input
                       type="date"
+                      min={hoyISO}
                       value={coord.fecha}
                       onChange={(e) => setCoord({ ...coord, fecha: e.target.value })}
                     />
@@ -410,7 +402,11 @@ export default function DetalleSolicitud() {
               </form>
             ) : (
               <div className="grid gap-space-md sm:grid-cols-2">
-                <Dato etiqueta="Punto de entrega">{solicitud.coordinacion?.punto || '—'}</Dato>
+                <Dato etiqueta="Lugar de entrega" className="sm:col-span-2">
+                  {solicitud.modalidadEntrega === 'presencial'
+                    ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
+                    : `Envío desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
+                </Dato>
                 <Dato etiqueta="Fecha y hora">
                   {solicitud.coordinacion
                     ? `${solicitud.coordinacion.fecha} · ${solicitud.coordinacion.hora}`
@@ -452,20 +448,20 @@ export default function DetalleSolicitud() {
                     <Icon name="location_on" size={16} className="text-outline" />
                     {zonaPorId(p.t?.zonaId)?.nombre}
                   </span>
-                  {(p.yo || solicitud.estado === 'aceptada') && (
-                    <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs tnum">
-                      <Icon name="call" size={16} className="text-outline" />
-                      {p.t?.celular}
-                    </span>
-                  )}
+                  <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs tnum">
+                    <Icon name="call" size={16} className="text-outline" />
+                    {p.t?.celular}
+                  </span>
+                  <Link
+                    to={`/tecnicos/${p.t?.id}`}
+                    className="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-space-xs w-fit"
+                  >
+                    <Icon name="person" size={14} />
+                    Ver perfil completo
+                  </Link>
                 </div>
               ))}
             </div>
-            {solicitud.estado === 'pendiente' && soyVendedor && (
-              <p className="font-label-sm text-label-sm text-outline mt-space-md pt-space-md border-t border-outline-variant">
-                El celular del comprador se muestra una vez que aceptas la solicitud.
-              </p>
-            )}
           </Card>
 
           {puedeConfirmar && (

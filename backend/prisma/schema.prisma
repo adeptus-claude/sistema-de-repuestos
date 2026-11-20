@@ -9,8 +9,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Rol {
@@ -99,7 +100,7 @@ model Publicacion {
   id                String            @id @default(uuid())
   tecnicoId         String
   tecnico           Tecnico           @relation(fields: [tecnicoId], references: [id])
-  sku               String
+  sku               String?
   nombre            String
   categoriaId       String
   categoria         Categoria         @relation(fields: [categoriaId], references: [id])
@@ -110,6 +111,7 @@ model Publicacion {
   cantidadTotal     Int               @default(0)
   cantidadReservada Int               @default(0)
   precio            Float
+  precioNegociable  Boolean           @default(false)
   estado            EstadoPublicacion @default(activa)
   creadaEn          DateTime          @default(now())
 
@@ -133,7 +135,6 @@ model Solicitud {
   creadaEn         DateTime         @default(now())
   respondidaEn     DateTime?
 
-  coordinacionPunto          String?
   coordinacionFecha          String?
   coordinacionHora           String?
   coordinacionObservaciones  String?

@@ -157,7 +157,11 @@ export default function DetalleOperacion() {
             <Card>
               <CardTitle icon="local_shipping" title="Coordinación registrada" />
               <dl className="grid gap-space-md sm:grid-cols-2">
-                <Dato etiqueta="Punto de entrega">{solicitud.coordinacion.punto}</Dato>
+                <Dato etiqueta="Lugar de entrega">
+                  {op.modalidadEntrega === 'presencial'
+                    ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
+                    : `Envío desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
+                </Dato>
                 <Dato etiqueta="Fecha y hora acordadas">
                   {solicitud.coordinacion.fecha} · {solicitud.coordinacion.hora}
                 </Dato>

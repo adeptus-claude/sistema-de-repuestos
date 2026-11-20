@@ -17,7 +17,7 @@ import {
   Thumb,
 } from '../components/ui'
 import { bs } from '../lib/format'
-import { ORIGEN_ARCHIVOS } from '../lib/api'
+import { urlImagen } from '../lib/api'
 
 const VACIO = {
   nombre: '',
@@ -28,6 +28,7 @@ const VACIO = {
   descripcion: '',
   cantidadTotal: 1,
   precio: '',
+  precioNegociable: false,
 }
 
 export default function FormularioRepuesto({ modo = 'nuevo' }) {
@@ -49,9 +50,9 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
   const [errores, setErrores] = useState({})
   const [errorServidor, setErrorServidor] = useState('')
   const [imagenArchivo, setImagenArchivo] = useState(null)
-  const [imagenPreview, setImagenPreview] = useState(
-    existente?.imagenUrl ? `${ORIGEN_ARCHIVOS}${existente.imagenUrl}` : '',
-  )
+  const [imagenPreview, setImagenPreview] = useState(urlImagen(existente?.imagenUrl))
+  const [modeloPersonalizado, setModeloPersonalizado] = useState('')
+  const [arrastrando, setArrastrando] = useState(false)
 
   if (modo === 'editar' && !existente) {
     return (
@@ -85,9 +86,19 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
 
   const elegirImagen = (archivo) => {
     if (!archivo) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)) {
+      setErrores((e) => ({ ...e, imagen: 'El archivo debe ser una imagen JPG, PNG o WEBP.' }))
+      return
+    }
     setImagenArchivo(archivo)
     setImagenPreview(URL.createObjectURL(archivo))
     setErrores((e) => ({ ...e, imagen: undefined }))
+  }
+
+  const soltarImagen = (e) => {
+    e.preventDefault()
+    setArrastrando(false)
+    elegirImagen(e.dataTransfer.files?.[0])
   }
 
   const alternarModelo = (m) =>
@@ -96,10 +107,17 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
       modelos: f.modelos.includes(m) ? f.modelos.filter((x) => x !== m) : [...f.modelos, m],
     }))
 
+  const agregarModeloPersonalizado = () => {
+    const m = modeloPersonalizado.trim()
+    if (!m || form.modelos.includes(m)) return
+    setForm((f) => ({ ...f, modelos: [...f.modelos, m] }))
+    setModeloPersonalizado('')
+    setErrores((e) => ({ ...e, modelos: undefined }))
+  }
+
   const validar = () => {
     const e = {}
     if (!form.nombre.trim()) e.nombre = 'Indica el nombre del repuesto.'
-    if (!form.sku.trim()) e.sku = 'Indica un código interno o SKU.'
     if (!form.categoriaId) e.categoriaId = 'Selecciona una categoría.'
     if (!form.marca) e.marca = 'Selecciona la marca.'
     if (form.modelos.length === 0) e.modelos = 'Marca al menos un modelo compatible.'
@@ -127,6 +145,7 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
       descripcion: form.descripcion.trim(),
       cantidadTotal: Number(form.cantidadTotal),
       precio: Number(form.precio),
+      precioNegociable: !!form.precioNegociable,
       ...(imagenArchivo ? { imagen: imagenArchivo } : {}),
     }
     if (modo === 'editar') {
@@ -190,9 +209,8 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
               </Field>
               <Field
                 label="Código interno / SKU"
-                required
                 error={errores.sku}
-                hint="Te sirve para ubicar la pieza en tu puesto."
+                hint="Opcional. Te sirve para ubicar la pieza en tu puesto."
               >
                 <Input
                   value={form.sku}
@@ -244,26 +262,64 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                     Selecciona primero una marca para ver sus modelos.
                   </p>
                 ) : (
-                  <div className="flex flex-wrap gap-space-sm">
-                    {(modelos[form.marca] || []).map((m) => {
-                      const activo = form.modelos.includes(m)
-                      return (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => alternarModelo(m)}
-                          className={`px-space-md h-9 rounded border font-label-md text-label-md transition-colors ${
-                            activo
-                              ? 'bg-primary-fixed border-primary-container text-on-primary-fixed'
-                              : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
-                          }`}
-                        >
-                          {activo && <Icon name="check" size={16} className="mr-1" />}
-                          {m}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  <>
+                    <div className="flex flex-wrap gap-space-sm">
+                      {(modelos[form.marca] || []).map((m) => {
+                        const activo = form.modelos.includes(m)
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => alternarModelo(m)}
+                            className={`px-space-md h-9 rounded border font-label-md text-label-md transition-colors ${
+                              activo
+                                ? 'bg-primary-fixed border-primary-container text-on-primary-fixed'
+                                : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
+                            }`}
+                          >
+                            {activo && <Icon name="check" size={16} className="mr-1" />}
+                            {m}
+                          </button>
+                        )
+                      })}
+                      {form.modelos
+                        .filter((m) => !(modelos[form.marca] || []).includes(m))
+                        .map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => alternarModelo(m)}
+                            className="px-space-md h-9 rounded border font-label-md text-label-md bg-primary-fixed border-primary-container text-on-primary-fixed flex items-center gap-1"
+                          >
+                            {m}
+                            <Icon name="close" size={14} />
+                          </button>
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-space-sm pt-space-xs">
+                      <Input
+                        value={modeloPersonalizado}
+                        onChange={(e) => setModeloPersonalizado(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            agregarModeloPersonalizado()
+                          }
+                        }}
+                        placeholder="¿No está en la lista? Escribe el modelo y agrégalo"
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        icon="add"
+                        onClick={agregarModeloPersonalizado}
+                      >
+                        Agregar
+                      </Button>
+                    </div>
+                  </>
                 )}
                 {errores.modelos && (
                   <span className="font-body-sm text-body-sm text-error flex items-center gap-1">
@@ -295,10 +351,18 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                   Fotografía del repuesto <span className="text-error">*</span>
                 </span>
                 <label
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    setArrastrando(true)
+                  }}
+                  onDragLeave={() => setArrastrando(false)}
+                  onDrop={soltarImagen}
                   className={`cursor-pointer border border-dashed rounded-lg p-space-lg flex flex-col items-center gap-space-sm text-center transition-colors ${
-                    errores.imagen
-                      ? 'border-error bg-error-container/10'
-                      : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
+                    arrastrando
+                      ? 'border-primary bg-primary-container/15'
+                      : errores.imagen
+                        ? 'border-error bg-error-container/10'
+                        : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
                   }`}
                 >
                   {imagenPreview ? (
@@ -311,9 +375,11 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                     <Icon name="add_photo_alternate" size={28} className="text-outline" />
                   )}
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    {imagenPreview
-                      ? 'Haz clic para cambiar la fotografía.'
-                      : 'Haz clic para seleccionar una fotografía desde tu equipo.'}
+                    {arrastrando
+                      ? 'Suelta la imagen aquí.'
+                      : imagenPreview
+                        ? 'Arrastra una imagen o haz clic para cambiarla.'
+                        : 'Arrastra una imagen aquí o haz clic para seleccionarla desde tu equipo.'}
                   </p>
                   <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">
                     JPG, PNG o WEBP · máx. 5 MB
@@ -375,6 +441,16 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                   className="tnum"
                 />
               </Field>
+
+              <label className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="accent-[#2563eb]"
+                  checked={form.precioNegociable}
+                  onChange={(e) => set('precioNegociable', e.target.checked)}
+                />
+                Precio negociable
+              </label>
             </div>
           </Card>
 
@@ -408,8 +484,9 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                     </Badge>
                   ))}
                 </div>
-                <p className="font-currency-lg text-currency-lg text-on-surface tnum mt-space-md">
+                <p className="font-currency-lg text-currency-lg text-on-surface tnum mt-space-md flex items-center gap-space-xs">
                   {form.precio ? bs(form.precio) : 'Bs. —'}
+                  {form.precioNegociable && <Badge tono="info">Negociable</Badge>}
                 </p>
                 <p className="font-body-sm text-body-sm text-on-surface-variant tnum">
                   {Number(form.cantidadTotal) || 0} unidad

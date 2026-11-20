@@ -6,9 +6,17 @@ import { fechaHora } from '../lib/format'
 
 export default function Topbar({ onAbrirMenu }) {
   const navigate = useNavigate()
-  const { usuario, misNotificaciones, noLeidas, zonaPorId } = useDemo()
+  const { usuario, misNotificaciones, noLeidas, zonaPorId, marcarLeida } = useDemo()
   const [texto, setTexto] = useState('')
   const [abierto, setAbierto] = useState(false)
+
+  const abrirNotificacion = (n) => {
+    setAbierto(false)
+    marcarLeida(n.id, true)
+    if (n.refSolicitudId) navigate(`/solicitudes/${n.refSolicitudId}`)
+    else if (n.refOperacionId) navigate(`/operaciones/${n.refOperacionId}`)
+    else navigate('/notificaciones')
+  }
 
   const buscar = (e) => {
     e.preventDefault()
@@ -77,17 +85,20 @@ export default function Topbar({ onAbrirMenu }) {
                 </div>
                 <ul className="max-h-80 overflow-y-auto divide-y divide-outline-variant/60">
                   {misNotificaciones.slice(0, 6).map((n) => (
-                    <li
-                      key={n.id}
-                      className={`px-space-md py-space-sm ${n.leida ? '' : 'bg-surface-container-low'}`}
-                    >
-                      <p className="font-label-md text-label-md text-on-surface">{n.titulo}</p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        {n.detalle}
-                      </p>
-                      <p className="font-label-sm text-label-sm text-outline mt-1">
-                        {fechaHora(n.fecha)}
-                      </p>
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        onClick={() => abrirNotificacion(n)}
+                        className={`w-full text-left px-space-md py-space-sm hover:bg-surface-container-low transition-colors ${n.leida ? '' : 'bg-surface-container-low'}`}
+                      >
+                        <p className="font-label-md text-label-md text-on-surface">{n.titulo}</p>
+                        <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                          {n.detalle}
+                        </p>
+                        <p className="font-label-sm text-label-sm text-outline mt-1">
+                          {fechaHora(n.fecha)}
+                        </p>
+                      </button>
                     </li>
                   ))}
                   {misNotificaciones.length === 0 && (

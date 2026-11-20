@@ -306,9 +306,11 @@ export default function Catalogo() {
                           : 'Agotado'}
                     </Badge>
                   </span>
-                  <span className="absolute top-space-sm right-space-sm font-label-sm text-label-sm tnum bg-inverse-surface/85 text-inverse-on-surface px-1.5 py-0.5 rounded">
-                    {p.sku}
-                  </span>
+                  {p.sku && (
+                    <span className="absolute top-space-sm right-space-sm font-label-sm text-label-sm tnum bg-inverse-surface/85 text-inverse-on-surface px-1.5 py-0.5 rounded">
+                      {p.sku}
+                    </span>
+                  )}
                 </div>
 
                 <div className="p-space-md flex flex-col gap-space-sm flex-1">
@@ -330,8 +332,9 @@ export default function Catalogo() {
                       <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
                         Precio
                       </p>
-                      <p className="font-currency-lg text-currency-lg text-on-surface tnum">
+                      <p className="font-currency-lg text-currency-lg text-on-surface tnum flex items-center gap-space-xs">
                         {bs(p.precio)}
+                        {p.precioNegociable && <Badge tono="info">Negociable</Badge>}
                       </p>
                     </div>
                     <div className="text-right">
@@ -345,10 +348,14 @@ export default function Catalogo() {
                   </div>
 
                   <div className="mt-auto pt-space-sm border-t border-outline-variant/60 flex flex-col gap-space-xs">
-                    <p className="font-label-md text-label-md text-on-surface flex items-center gap-space-xs truncate">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/tecnicos/${p.tecnicoId}`)}
+                      className="font-label-md text-label-md text-on-surface flex items-center gap-space-xs truncate hover:text-primary hover:underline text-left"
+                    >
                       <Icon name="store" size={16} className="text-primary shrink-0" />
                       {p.tecnico?.taller}
-                    </p>
+                    </button>
                     <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
                       <Icon name="location_on" size={16} className="text-outline shrink-0" />
                       <span className="truncate">{zonaPorId(p.tecnico?.zonaId)?.nombre}</span>

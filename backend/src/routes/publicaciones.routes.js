@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { requiereAuth, requiereTecnico } from '../middleware/auth.js'
-import { conImagen } from '../lib/upload.js'
+import { conImagen, subirACloudinary } from '../lib/upload.js'
 
 export const publicacionesRouter = Router()
 
@@ -97,10 +97,11 @@ publicacionesRouter.get('/:id', requiereAuth, async (req, res, next) => {
 
 publicacionesRouter.post('/', requiereAuth, requiereTecnico, conImagen, async (req, res, next) => {
   try {
-    const { nombre, sku, categoriaId, marca, descripcion, cantidadTotal, precio } = req.body
+    const { nombre, sku, categoriaId, marca, descripcion, cantidadTotal, precio, precioNegociable } =
+      req.body
     const modelos = parsearModelos(req.body.modelos)
 
-    if (!nombre || !sku || !categoriaId || !marca || modelos.length === 0) {
+    if (!nombre || !categoriaId || !marca || modelos.length === 0) {
       return res.status(400).json({ ok: false, error: 'Faltan campos obligatorios.' })
     }
     if (!req.file) {
@@ -123,15 +124,16 @@ publicacionesRouter.post('/', requiereAuth, requiereTecnico, conImagen, async (r
     const publicacion = await prisma.publicacion.create({
       data: {
         tecnicoId: req.tecnico.id,
-        sku: sku.trim().toUpperCase(),
+        sku: sku && sku.trim() ? sku.trim().toUpperCase() : null,
         nombre: nombre.trim(),
         categoriaId,
         marca,
         modelos,
         descripcion: (descripcion || '').trim(),
-        imagenUrl: `/uploads/${req.file.filename}`,
+        imagenUrl: await subirACloudinary(req.file.buffer, req.file.mimetype),
         cantidadTotal: cantidad,
         precio: valorPrecio,
+        precioNegociable: precioNegociable === 'true' || precioNegociable === true,
       },
     })
     res.status(201).json({ ok: true, publicacion: conDisponibles(publicacion) })
@@ -152,7 +154,8 @@ publicacionesRouter.put('/:id', requiereAuth, requiereTecnico, conImagen, async 
         .json({ ok: false, error: 'Solo el técnico propietario puede modificar su inventario.' })
     }
 
-    const { nombre, sku, categoriaId, marca, descripcion, cantidadTotal, precio } = req.body
+    const { nombre, sku, categoriaId, marca, descripcion, cantidadTotal, precio, precioNegociable } =
+      req.body
     const modelos = req.body.modelos !== undefined ? parsearModelos(req.body.modelos) : null
 
     const cantidad = Number(cantidadTotal)
@@ -177,18 +180,23 @@ publicacionesRouter.put('/:id', requiereAuth, requiereTecnico, conImagen, async 
       }
     }
 
+    const nuevaImagenUrl = req.file
+      ? await subirACloudinary(req.file.buffer, req.file.mimetype)
+      : undefined
+
     const publicacion = await prisma.publicacion.update({
       where: { id: existente.id },
       data: {
         ...(nombre ? { nombre: nombre.trim() } : {}),
-        ...(sku ? { sku: sku.trim().toUpperCase() } : {}),
+        ...(sku !== undefined ? { sku: sku.trim() ? sku.trim().toUpperCase() : null } : {}),
         ...(categoriaId ? { categoriaId } : {}),
         ...(marca ? { marca } : {}),
         ...(modelos && modelos.length > 0 ? { modelos } : {}),
         ...(descripcion !== undefined ? { descripcion: descripcion.trim() } : {}),
-        ...(req.file ? { imagenUrl: `/uploads/${req.file.filename}` } : {}),
+        ...(nuevaImagenUrl ? { imagenUrl: nuevaImagenUrl } : {}),
         cantidadTotal: cantidad,
         precio: valorPrecio,
+        precioNegociable: precioNegociable === 'true' || precioNegociable === true,
       },
     })
     res.json({ ok: true, publicacion: conDisponibles(publicacion) })

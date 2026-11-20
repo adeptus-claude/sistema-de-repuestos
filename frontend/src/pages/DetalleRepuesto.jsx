@@ -143,14 +143,16 @@ export default function DetalleRepuesto() {
               />
               <div className="flex-1 flex flex-col gap-space-md">
                 <div className="flex items-start justify-between gap-space-md">
-                  <div>
-                    <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                      SKU / Código
-                    </p>
-                    <p className="font-headline-md text-headline-md text-on-surface tnum">
-                      {pub.sku}
-                    </p>
-                  </div>
+                  {pub.sku && (
+                    <div>
+                      <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+                        SKU / Código
+                      </p>
+                      <p className="font-headline-md text-headline-md text-on-surface tnum">
+                        {pub.sku}
+                      </p>
+                    </div>
+                  )}
                   <Badge tono={tonoEstado(est)}>
                     {est === 'disponible'
                       ? 'Disponible'
@@ -167,8 +169,9 @@ export default function DetalleRepuesto() {
                     <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
                       Precio publicado
                     </p>
-                    <p className="font-currency-lg text-currency-lg text-on-surface tnum">
+                    <p className="font-currency-lg text-currency-lg text-on-surface tnum flex items-center gap-space-xs">
                       {bs(pub.precio)}
+                      {pub.precioNegociable && <Badge tono="info">Negociable</Badge>}
                     </p>
                   </div>
                   <div>
@@ -253,6 +256,13 @@ export default function DetalleRepuesto() {
               <Dato etiqueta="Celular de contacto">
                 <span className="tnum">{vendedor?.celular}</span>
               </Dato>
+              <Button
+                variant="secondary"
+                icon="person"
+                onClick={() => navigate(`/tecnicos/${vendedor?.id}`)}
+              >
+                Ver perfil del técnico
+              </Button>
               <Button
                 variant="secondary"
                 icon="distance"

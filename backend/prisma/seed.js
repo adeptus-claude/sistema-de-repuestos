@@ -4,7 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { prisma } from '../src/lib/prisma.js'
-import { CARPETA_UPLOADS } from '../src/lib/upload.js'
+import { subirACloudinary } from '../src/lib/upload.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const CARPETA_SEED_ASSETS = path.join(__dirname, 'seed-assets')
@@ -21,11 +21,16 @@ const IMAGEN_GENERICA_POR_CATEGORIA = {
   'cat-integrado': 'integrado.png',
 }
 
-function copiarImagenGenerica(categoriaSlug) {
+// Una sola subida a Cloudinary por categoría, aunque varias publicaciones la reutilicen.
+const cacheImagenGenerica = {}
+
+async function imagenGenerica(categoriaSlug) {
+  if (cacheImagenGenerica[categoriaSlug]) return cacheImagenGenerica[categoriaSlug]
   const archivo = IMAGEN_GENERICA_POR_CATEGORIA[categoriaSlug]
-  const nombreDestino = `seed-${categoriaSlug}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}.png`
-  fs.copyFileSync(path.join(CARPETA_SEED_ASSETS, archivo), path.join(CARPETA_UPLOADS, nombreDestino))
-  return `/uploads/${nombreDestino}`
+  const buffer = fs.readFileSync(path.join(CARPETA_SEED_ASSETS, archivo))
+  const url = await subirACloudinary(buffer, 'image/png')
+  cacheImagenGenerica[categoriaSlug] = url
+  return url
 }
 
 const ZONAS = [
@@ -350,29 +355,13 @@ async function sembrarPublicaciones(tecnicoIdPorSlug, categoriaIdPorSlug) {
         marca: p.marca,
         modelos: p.modelos,
         descripcion: p.descripcion,
-        imagenUrl: copiarImagenGenerica(p.categoriaSlug),
+        imagenUrl: await imagenGenerica(p.categoriaSlug),
         cantidadTotal: p.cantidadTotal,
         precio: p.precio,
         estado: p.estado || 'activa',
       },
     })
     console.log(`Publicación creada: ${p.sku}`)
-  }
-
-  // Respaldo: cualquier publicación previa (de antes de que la imagen fuera
-  // obligatoria) que haya quedado sin foto recibe una genérica por categoría.
-  const sinImagen = await prisma.publicacion.findMany({
-    where: { imagenUrl: null },
-    include: { categoria: true },
-  })
-  for (const pub of sinImagen) {
-    const slug = Object.keys(categoriaIdPorSlug).find((s) => categoriaIdPorSlug[s] === pub.categoriaId)
-    if (!slug) continue
-    await prisma.publicacion.update({
-      where: { id: pub.id },
-      data: { imagenUrl: copiarImagenGenerica(slug) },
-    })
-    console.log(`Imagen de respaldo asignada: ${pub.sku}`)
   }
 }
 

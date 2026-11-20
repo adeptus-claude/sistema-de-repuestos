@@ -271,13 +271,13 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                             key={m}
                             type="button"
                             onClick={() => alternarModelo(m)}
-                            className={`px-space-md h-9 rounded border font-label-md text-label-md transition-colors ${
+                            className={`px-space-md h-9 rounded border font-label-md text-label-md interactivo ${
                               activo
                                 ? 'bg-primary-fixed border-primary-container text-on-primary-fixed'
                                 : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
                             }`}
                           >
-                            {activo && <Icon name="check" size={16} className="mr-1" />}
+                            {activo && <Icon name="check" size={16} className="mr-1 inline-block check-aparece" />}
                             {m}
                           </button>
                         )
@@ -289,7 +289,7 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                             key={m}
                             type="button"
                             onClick={() => alternarModelo(m)}
-                            className="px-space-md h-9 rounded border font-label-md text-label-md bg-primary-fixed border-primary-container text-on-primary-fixed flex items-center gap-1"
+                            className="px-space-md h-9 rounded border font-label-md text-label-md interactivo bg-primary-fixed border-primary-container text-on-primary-fixed flex items-center gap-1"
                           >
                             {m}
                             <Icon name="close" size={14} />

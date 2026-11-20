@@ -133,6 +133,33 @@ que el disco del servidor persista** entre peticiones o redeploys — cualquier 
 ahí podía desaparecer. Al sacar la base de datos y las fotos del servidor, el backend queda sin
 estado (*stateless*) y se puede desplegar, reiniciar o mover de hosting sin perder nada.
 
+## Rendimiento: por qué la conexión está configurada así
+
+La base está en Neon `us-east-1` (Virginia, EE.UU.). Desde Bolivia, cada viaje de ida y
+vuelta a la base cuesta **~190 ms**, así que lo que más pesa es la **cantidad de consultas
+por petición**, no lo que hace cada una. Tres ajustes lo reducen:
+
+- **`DATABASE_URL` sin `&pgbouncer=true`.** Ese parámetro obligaba a Prisma a hacer varios
+  viajes extra por consulta (~1000 ms cada una en vez de ~180 ms). El pooler de Neon ya
+  soporta prepared statements, así que no hace falta. **Si tu `.env` lo tiene, quítalo.**
+- **`previewFeatures = ["relationJoins"]`** en `schema.prisma`. Cada `include` se resuelve
+  con JOIN en una sola consulta, en vez de una consulta por relación (por ejemplo, el
+  catálogo pasó de 4 consultas a 1).
+- **Sesión en memoria por 15 s** (`middleware/auth.js`). La verificación de "¿la cuenta sigue
+  activa?" no consulta la base en cada petición. Suspender o reactivar desde el panel admin
+  limpia esa memoria, así que el cambio se aplica al instante.
+
+Las fotos llegan ya optimizadas desde el navegador (lado mayor de 1600 px, JPEG): una foto
+de celular de 3 MB pasa a ~250 KB y publicar baja de ~15 s a ~4 s.
+
+Lo que queda (~1,5–2 s por acción de escritura) es la distancia hasta la base. Hay dos
+formas de bajarlo:
+
+- Crear la base de Neon en `sa-east-1` (São Paulo): desde Bolivia responde en ~75 ms en vez
+  de ~190 ms.
+- Al desplegar, poner el backend **en la misma región que la base**: así cada consulta
+  tarda ~1 ms y las acciones bajan a fracciones de segundo.
+
 ## Calificaciones y reputación
 
 Después de una operación **finalizada**, cada participante califica una vez al otro: el
@@ -159,6 +186,10 @@ opcional de hasta 500 caracteres.
 
 ## Reglas de negocio clave
 
+- **Dos identificadores por solicitud y operación.** El `id` (UUID) es la clave interna y la
+  de las URLs: no se puede adivinar, así que nadie puede recorrer `/solicitudes/1`, `/2`, …
+  El `numero` (correlativo, lo genera la base) es el que ven las personas: el frontend lo
+  muestra como `SOL-0042` u `OP-0017`. Nunca se muestra el UUID en pantalla.
 - La reserva de stock al aceptar una solicitud usa una actualización SQL condicional dentro de
   una transacción (`UPDATE ... WHERE cantidadTotal - cantidadReservada >= cantidad`), para que
   dos aceptaciones simultáneas no sobrevendan unidades.

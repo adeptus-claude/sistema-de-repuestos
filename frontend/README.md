@@ -84,6 +84,23 @@ Categorías · Publicaciones (moderación) · Solicitudes · Operaciones · Cali
 públicas, y cualquier otra URL muestra el login; con rol `admin` se usa el panel de
 administración; con rol `tecnico`, la app del técnico.
 
+### Pantalla de carga y fotos
+
+- Las acciones que esperan al servidor (iniciar sesión, publicar, solicitar, aceptar,
+  confirmar entrega, calificar, acciones del admin…) muestran un **panel centrado**
+  (`components/PantallaCarga.jsx`) con:
+  - un anillo animado, que muestra el **% real** cuando se sube una foto;
+  - los **pasos** de la acción, que se marcan a medida que avanzan;
+  - un aviso si la conexión va lenta (más de 8 s).
+
+  Solo aparece si la acción tarda más de 250 ms, y mientras está activo bloquea los clics
+  para evitar dobles envíos. Respeta la preferencia del sistema de reducir el movimiento.
+- Para usarlo en una acción nueva, envuélvela en el contexto con
+  `conCarga({ titulo, pasos }, async (ctl) => …)`, donde `ctl.paso(i)`, `ctl.detalle(i, texto)`
+  y `ctl.progreso(pct)` actualizan el panel.
+- **Las fotos se optimizan en el navegador antes de subirse** (`lib/imagen.js`: lado mayor de
+  1600 px, JPEG al 82 %). El panel muestra la reducción, por ejemplo "3,2 MB → 250 KB".
+
 ### Recuperación de contraseña
 
 1. En el login, "¿Olvidaste tu contraseña?" lleva a `/olvide-password`.

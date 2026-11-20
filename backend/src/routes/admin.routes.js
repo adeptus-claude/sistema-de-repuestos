@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { ApiError } from '../lib/apiError.js'
-import { requiereAuth, requiereAdmin } from '../middleware/auth.js'
+import { olvidarUsuario, requiereAuth, requiereAdmin } from '../middleware/auth.js'
 import { SIN_CALIFICACIONES, reputacionDe } from '../lib/calificaciones.js'
 
 export const adminRouter = Router()
@@ -43,6 +43,7 @@ adminRouter.patch('/tecnicos/:id/estado', async (req, res, next) => {
     const usuario = await prisma.usuario.findUnique({ where: { id: tecnico.usuarioId } })
     const nuevoEstado = usuario.estado === 'activo' ? 'suspendido' : 'activo'
     await prisma.usuario.update({ where: { id: usuario.id }, data: { estado: nuevoEstado } })
+    olvidarUsuario(usuario.id)
     res.json({ ok: true, estado: nuevoEstado })
   } catch (err) {
     next(err)

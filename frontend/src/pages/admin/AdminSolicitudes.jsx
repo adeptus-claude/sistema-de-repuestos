@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { Badge, EmptyState, PageHeader, Table, Td, Tr } from '../../components/ui'
-import { ETIQUETA_SOLICITUD, fechaHora, tonoEstado } from '../../lib/format'
+import { codigoSolicitud, ETIQUETA_SOLICITUD, fechaHora, tonoEstado } from '../../lib/format'
 
 const COLUMNAS = [
+  { label: 'Código' },
   { label: 'Repuesto' },
   { label: 'Comprador' },
   { label: 'Vendedor' },
@@ -32,6 +33,9 @@ export default function AdminSolicitudes() {
         <Table columnas={COLUMNAS}>
           {adminSolicitudes.map((s) => (
             <Tr key={s.id}>
+              <Td className="tnum font-label-md text-label-md whitespace-nowrap">
+                {codigoSolicitud(s)}
+              </Td>
               <Td>
                 <span className="block truncate max-w-[14rem]">{s.publicacion?.nombre}</span>
                 <span className="block font-label-sm text-label-sm text-outline tnum">

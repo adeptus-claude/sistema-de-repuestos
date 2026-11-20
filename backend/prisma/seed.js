@@ -365,11 +365,23 @@ async function sembrarPublicaciones(tecnicoIdPorSlug, categoriaIdPorSlug) {
   }
 }
 
+async function sembrarAdmin() {
+  const correo = 'admin@repuestosmoviles.bo'
+  const existente = await prisma.usuario.findUnique({ where: { correo } })
+  if (existente) return
+  const passwordHash = await bcrypt.hash(CLAVE_DEMO, 10)
+  await prisma.usuario.create({
+    data: { correo, passwordHash, rol: 'admin', estado: 'activo' },
+  })
+  console.log(`Administrador creado: ${correo}`)
+}
+
 async function main() {
   const { zonaIdPorSlug, categoriaIdPorSlug } = await sembrarCatalogos()
   const tecnicoIdPorSlug = await sembrarTecnicos(zonaIdPorSlug)
   await sembrarPublicaciones(tecnicoIdPorSlug, categoriaIdPorSlug)
-  console.log('Seed completo. Contraseña de las cuentas de técnico de demostración:', CLAVE_DEMO)
+  await sembrarAdmin()
+  console.log('Seed completo. Contraseña de las cuentas de demostración:', CLAVE_DEMO)
 }
 
 main()

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useDemo } from './context/DemoContext'
 import AppLayout from './layout/AppLayout'
+import AdminLayout from './layout/AdminLayout'
 import Login from './pages/Login'
 import Inicio from './pages/Inicio'
 import Catalogo from './pages/Catalogo'
@@ -15,12 +16,30 @@ import DetalleSolicitud from './pages/DetalleSolicitud'
 import Operaciones from './pages/Operaciones'
 import DetalleOperacion from './pages/DetalleOperacion'
 import Notificaciones from './pages/Notificaciones'
+import AdminReportes from './pages/admin/AdminReportes'
+import AdminTecnicos from './pages/admin/AdminTecnicos'
+import AdminCategorias from './pages/admin/AdminCategorias'
+import AdminPublicaciones from './pages/admin/AdminPublicaciones'
+import AdminSolicitudes from './pages/admin/AdminSolicitudes'
+import AdminOperaciones from './pages/admin/AdminOperaciones'
 
-export default function App() {
-  const { usuario } = useDemo()
+function AppAdmin() {
+  return (
+    <Routes>
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminReportes />} />
+        <Route path="tecnicos" element={<AdminTecnicos />} />
+        <Route path="categorias" element={<AdminCategorias />} />
+        <Route path="publicaciones" element={<AdminPublicaciones />} />
+        <Route path="solicitudes" element={<AdminSolicitudes />} />
+        <Route path="operaciones" element={<AdminOperaciones />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/admin" replace />} />
+    </Routes>
+  )
+}
 
-  if (!usuario) return <Login />
-
+function AppTecnico() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
@@ -51,4 +70,12 @@ export default function App() {
       </Route>
     </Routes>
   )
+}
+
+export default function App() {
+  const { usuario } = useDemo()
+
+  if (!usuario) return <Login />
+  if (usuario.rol === 'admin') return <AppAdmin />
+  return <AppTecnico />
 }

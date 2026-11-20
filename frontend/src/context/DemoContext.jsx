@@ -58,7 +58,12 @@ function formDataPublicacion(datos) {
 }
 
 function aplanarUsuario(me) {
-  if (!me?.tecnico) return null
+  if (!me) return null
+  // Un admin no tiene perfil de Tecnico (sin taller, zona ni coordenadas):
+  // se expone solo lo que sí tiene (id, correo, rol, estado de la cuenta).
+  if (!me.tecnico) {
+    return { id: me.id, correo: me.correo, rol: me.rol, estado: me.estado }
+  }
   return {
     ...me.tecnico,
     coords: [me.tecnico.lat, me.tecnico.lng],
@@ -84,6 +89,13 @@ export function DemoProvider({ children }) {
   const [solicitudes, setSolicitudes] = useState([])
   const [operaciones, setOperaciones] = useState([])
   const [notificaciones, setNotificaciones] = useState([])
+
+  // Estado exclusivo del panel de administración.
+  const [adminTecnicos, setAdminTecnicos] = useState([])
+  const [adminPublicaciones, setAdminPublicaciones] = useState([])
+  const [adminSolicitudes, setAdminSolicitudes] = useState([])
+  const [adminOperaciones, setAdminOperaciones] = useState([])
+  const [reportes, setReportes] = useState(null)
 
   const usuarioId = usuario?.id || null
 
@@ -157,6 +169,119 @@ export function DemoProvider({ children }) {
     ],
   )
 
+  // --- Panel de administración ---------------------------------------------
+  const cargarAdminTecnicos = useCallback(async () => {
+    const r = await apiFetch('/admin/tecnicos')
+    if (r.ok) setAdminTecnicos(r.tecnicos.map(aplanarTecnico))
+  }, [])
+
+  const cargarAdminPublicaciones = useCallback(async () => {
+    const r = await apiFetch('/admin/publicaciones')
+    if (r.ok) setAdminPublicaciones(r.publicaciones)
+  }, [])
+
+  const cargarAdminSolicitudes = useCallback(async () => {
+    const r = await apiFetch('/admin/solicitudes')
+    if (r.ok) setAdminSolicitudes(r.solicitudes.map(aplanarSolicitud))
+  }, [])
+
+  const cargarAdminOperaciones = useCallback(async () => {
+    const r = await apiFetch('/admin/operaciones')
+    if (r.ok) setAdminOperaciones(r.operaciones.map(aplanarOperacion))
+  }, [])
+
+  const cargarReportes = useCallback(async () => {
+    const r = await apiFetch('/admin/reportes')
+    if (r.ok) setReportes(r.reportes)
+    return r
+  }, [])
+
+  const cargarTodoAdmin = useCallback(
+    () =>
+      Promise.all([
+        cargarZonas(),
+        cargarCategorias(),
+        cargarAdminTecnicos(),
+        cargarAdminPublicaciones(),
+        cargarAdminSolicitudes(),
+        cargarAdminOperaciones(),
+        cargarReportes(),
+      ]),
+    [
+      cargarZonas,
+      cargarCategorias,
+      cargarAdminTecnicos,
+      cargarAdminPublicaciones,
+      cargarAdminSolicitudes,
+      cargarAdminOperaciones,
+      cargarReportes,
+    ],
+  )
+
+  const suspenderTecnico = useCallback(
+    async (id) => {
+      const r = await apiFetch(`/admin/tecnicos/${id}/estado`, { method: 'PATCH' })
+      if (!r.ok) return aviso(r.error, 'error')
+      await cargarAdminTecnicos()
+      aviso(r.estado === 'activo' ? 'Cuenta reactivada.' : 'Cuenta suspendida.')
+    },
+    [cargarAdminTecnicos, aviso],
+  )
+
+  const crearCategoria = useCallback(
+    async (nombre) => {
+      const r = await apiFetch('/admin/categorias', { method: 'POST', body: { nombre } })
+      if (!r.ok) {
+        aviso(r.error, 'error')
+        return r
+      }
+      await cargarCategorias()
+      aviso('Categoría creada.')
+      return { ok: true }
+    },
+    [cargarCategorias, aviso],
+  )
+
+  const actualizarCategoria = useCallback(
+    async (id, nombre) => {
+      const r = await apiFetch(`/admin/categorias/${id}`, { method: 'PUT', body: { nombre } })
+      if (!r.ok) {
+        aviso(r.error, 'error')
+        return r
+      }
+      await cargarCategorias()
+      aviso('Categoría actualizada.')
+      return { ok: true }
+    },
+    [cargarCategorias, aviso],
+  )
+
+  const eliminarCategoria = useCallback(
+    async (id) => {
+      const r = await apiFetch(`/admin/categorias/${id}`, { method: 'DELETE' })
+      if (!r.ok) {
+        aviso(r.error, 'error')
+        return r
+      }
+      await cargarCategorias()
+      aviso('Categoría eliminada.', 'aviso')
+      return { ok: true }
+    },
+    [cargarCategorias, aviso],
+  )
+
+  const alternarEstadoPublicacionAdmin = useCallback(
+    async (id) => {
+      const r = await apiFetch(`/admin/publicaciones/${id}/estado`, { method: 'PATCH' })
+      if (!r.ok) return aviso(r.error, 'error')
+      await cargarAdminPublicaciones()
+      aviso(
+        r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
+      )
+    },
+    [cargarAdminPublicaciones, aviso],
+  )
+
   // Al montar: si hay una sesión guardada (token JWT), se intenta restaurar.
   useEffect(() => {
     const token = obtenerToken()
@@ -168,7 +293,7 @@ export function DemoProvider({ children }) {
         return
       }
       setUsuario(aplanarUsuario(r.usuario))
-      await cargarTodo()
+      await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
     })()
     // Solo debe ejecutarse una vez, al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,10 +342,10 @@ export function DemoProvider({ children }) {
       if (!r.ok) return r
       guardarToken(r.token)
       setUsuario(aplanarUsuario(r.usuario))
-      await cargarTodo()
+      await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
       return { ok: true }
     },
-    [cargarTodo],
+    [cargarTodo, cargarTodoAdmin],
   )
 
   const cerrarSesion = useCallback(() => {
@@ -230,6 +355,11 @@ export function DemoProvider({ children }) {
     setSolicitudes([])
     setOperaciones([])
     setNotificaciones([])
+    setAdminTecnicos([])
+    setAdminPublicaciones([])
+    setAdminSolicitudes([])
+    setAdminOperaciones([])
+    setReportes(null)
   }, [])
 
   // --- Inventario ---------------------------------------------------------
@@ -402,6 +532,23 @@ export function DemoProvider({ children }) {
     marcarTodasLeidas,
     reiniciarDemo,
     aviso,
+    // panel de administración
+    adminTecnicos,
+    adminPublicaciones,
+    adminSolicitudes,
+    adminOperaciones,
+    reportes,
+    cargarCategorias,
+    cargarAdminTecnicos,
+    cargarAdminPublicaciones,
+    cargarAdminSolicitudes,
+    cargarAdminOperaciones,
+    cargarReportes,
+    suspenderTecnico,
+    crearCategoria,
+    actualizarCategoria,
+    eliminarCategoria,
+    alternarEstadoPublicacionAdmin,
   }
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>

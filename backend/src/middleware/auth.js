@@ -29,3 +29,10 @@ export function requiereTecnico(req, res, next) {
   }
   next()
 }
+
+export function requiereAdmin(req, res, next) {
+  if (req.usuario.rol !== 'admin') {
+    return res.status(403).json({ ok: false, error: 'Esta acción requiere una cuenta de administrador.' })
+  }
+  next()
+}

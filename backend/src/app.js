@@ -8,6 +8,7 @@ import { publicacionesRouter } from './routes/publicaciones.routes.js'
 import { solicitudesRouter } from './routes/solicitudes.routes.js'
 import { operacionesRouter } from './routes/operaciones.routes.js'
 import { notificacionesRouter } from './routes/notificaciones.routes.js'
+import { adminRouter } from './routes/admin.routes.js'
 
 export const app = express()
 
@@ -26,6 +27,7 @@ app.use('/api/publicaciones', publicacionesRouter)
 app.use('/api/solicitudes', solicitudesRouter)
 app.use('/api/operaciones', operacionesRouter)
 app.use('/api/notificaciones', notificacionesRouter)
+app.use('/api/admin', adminRouter)
 
 app.use((req, res) => {
   res.status(404).json({ ok: false, error: 'Ruta no encontrada.' })

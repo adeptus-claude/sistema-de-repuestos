@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
+const BASE_URL = import.meta.env.VITE_API_URL || '/api'
 const CLAVE_TOKEN = 'repuestotech.token'
 
 // El backend sirve los archivos subidos (fotos de repuestos) desde el mismo

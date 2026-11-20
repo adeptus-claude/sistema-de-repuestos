@@ -15,13 +15,21 @@ datos ficticios ni `localStorage` para los datos del sistema.
 
 ```bash
 npm install
-cp .env .env.local   # opcional: solo si necesitas apuntar a otro backend que no sea localhost:4000
 npm run dev
 ```
 
-Queda en `http://localhost:5173`. Necesita el backend corriendo en paralelo (ver
-`../backend/README.md`) — por defecto se conecta a `http://localhost:4000/api`
-(variable `VITE_API_URL` en `.env`).
+Queda en `http://localhost:5173`. Necesita el backend corriendo en paralelo **en la misma
+máquina** (ver `../backend/README.md`). Si el backend no está corriendo, o no arrancó por
+falta de `backend/.env`, todas las pantallas muestran "No se pudo conectar con el servidor".
+
+El frontend llama a `/api` (variable `VITE_API_URL` en `.env`) y Vite reenvía esas peticiones
+al backend en `localhost:4000` (proxy en `vite.config.js`). Por eso:
+
+- **Otros dispositivos de la misma red** (un celular, otra PC) pueden abrir la app en
+  `http://<IP-de-esta-PC>:5173`. Vite muestra esa dirección como `Network:` al arrancar. Si
+  no carga, revisa que el Firewall de Windows permita Node.js en redes privadas.
+- Para apuntar a un backend en otro servidor (por ejemplo, uno ya desplegado), define
+  `VITE_API_URL=https://ese-servidor/api` en `.env.local`.
 
 ```bash
 npm run build     # compila a dist/

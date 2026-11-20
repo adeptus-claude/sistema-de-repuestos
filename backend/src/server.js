@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import './lib/verificarEnv.js'
 import { app } from './app.js'
 
 const port = process.env.PORT || 4000

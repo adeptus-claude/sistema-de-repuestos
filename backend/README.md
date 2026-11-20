@@ -25,11 +25,11 @@ y comercialización de repuestos de celulares entre técnicos.
 ## Puesta en marcha
 
 ```bash
-npm install
-
 cp .env.example .env
 # Edita .env: DATABASE_URL y DIRECT_URL (tu proyecto de Neon), CLOUDINARY_* (tu cuenta de
 # Cloudinary), JWT_SECRET (cualquier string largo)
+
+npm install                  # también genera el cliente de Prisma (postinstall)
 
 npx prisma migrate deploy   # aplica las migraciones existentes a la base de Neon
 npm run seed                 # carga zonas, categorías, las 5 cuentas de técnico y la de administrador
@@ -40,6 +40,12 @@ npm run dev                  # http://localhost:4000
 > funciona igual: aplica las migraciones ya existentes en `prisma/migrations/` sin pedirte nada
 > interactivo. Usa `npx prisma migrate dev` solo cuando vayas a **crear una migración nueva**
 > (es decir, cuando cambies `schema.prisma`).
+
+> **Al clonar el repositorio en otra computadora**: `backend/.env` **no está en git** (tiene
+> las claves de Neon y Cloudinary), así que hay que crearlo a mano en cada máquina con los
+> valores reales, que se pasan por un canal privado y nunca por el repositorio. Si falta, el
+> backend no arranca y lo dice en la consola: `Falta configuración del backend: ...`. Si ves
+> `@prisma/client did not initialize yet`, corre `npm run prisma:generate`.
 
 ### Cuentas de demostración (creadas por el seed)
 

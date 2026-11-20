@@ -14,6 +14,11 @@ const CUENTAS_DEMO = [
     rol: 'Comprador en el flujo del demo',
     taller: 'MóvilServ Vargas — Av. Heroínas, Cochabamba',
   },
+  {
+    correo: 'admin@repuestosmoviles.bo',
+    rol: 'Administrador',
+    taller: 'Panel de administración',
+  },
 ]
 
 export default function Login() {

@@ -1,0 +1,232 @@
+// ============================================================================
+// RepuestoTech — Sistema de gestión, localización y comercialización de
+// repuestos de celulares entre técnicos.
+//
+// Modelo relacional en DBML para dbdiagram.io. Es el MISMO esquema que usa la
+// app en Neon (backend/prisma/schema.prisma): mismos nombres de tablas y
+// columnas, tipos, índices y reglas de borrado. Así el SQL que exporta
+// dbdiagram es idéntico al de la base real.
+//
+// Cardinalidades en DBML:   -  uno a uno     >  muchos a uno
+// Llaves foráneas: 18 (15 originales + 3 agregadas al validar este modelo).
+// ============================================================================
+
+Project RepuestoTech {
+  database_type: 'PostgreSQL'
+  Note: '''
+  Técnicos que publican repuestos, los solicitan entre sí, coordinan la entrega
+  en el taller del vendedor y se califican al terminar. Un administrador modera.
+  Los id son UUID generados por la aplicación (Prisma), no por la base.
+  '''
+}
+
+// ---------------------------------------------------------------- Enumerados
+
+Enum Rol {
+  tecnico
+  admin
+}
+
+Enum EstadoUsuario {
+  activo
+  suspendido
+}
+
+Enum EstadoPublicacion {
+  activa
+  inactiva
+}
+
+Enum ModalidadEntrega {
+  presencial
+  envio
+}
+
+Enum EstadoSolicitud {
+  pendiente
+  aceptada
+  rechazada
+  cancelada
+}
+
+Enum EstadoEntrega {
+  pendiente_entrega
+  en_proceso
+  finalizada
+  no_concretada
+}
+
+Enum EstadoOperacion {
+  finalizada
+  no_concretada
+}
+
+// ------------------------------------------------------------------- Tablas
+
+Table Usuario {
+  id text [pk]
+  correo text [not null, unique]
+  passwordHash text [not null, note: 'bcrypt']
+  rol Rol [not null, default: 'tecnico']
+  estado EstadoUsuario [not null, default: 'activo']
+  creadoEn timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+  resetToken text [unique, note: 'Recuperación de contraseña: token de un solo uso']
+  resetTokenExp timestamp(3) [note: 'Vence 1 hora después de pedirlo']
+
+  Note: 'Credenciales y rol. Un admin no tiene perfil de Tecnico.'
+}
+
+Table Tecnico {
+  id text [pk]
+  usuarioId text [not null, unique, note: 'Único: relación 1:1 con Usuario']
+  nombres text [not null]
+  apellidos text [not null]
+  nombreCorto text [not null]
+  celular text [not null]
+  taller text [not null]
+  direccion text [not null]
+  zonaId text [not null]
+  lat "double precision" [not null, note: 'Ubicación del taller en el mapa']
+  lng "double precision" [not null]
+  horario text [not null]
+
+  Note: 'Perfil comercial del técnico: taller, zona y ubicación.'
+}
+
+Table Zona {
+  id text [pk]
+  nombre text [not null]
+  ciudad text [not null]
+}
+
+Table Categoria {
+  id text [pk]
+  nombre text [not null]
+}
+
+Table Publicacion {
+  id text [pk]
+  tecnicoId text [not null]
+  sku text
+  nombre text [not null]
+  categoriaId text [not null]
+  marca text [not null]
+  modelos "text[]" [note: 'Modelos compatibles']
+  descripcion text [not null]
+  imagenUrl text [not null, note: 'URL en Cloudinary']
+  cantidadTotal integer [not null, default: 0]
+  cantidadReservada integer [not null, default: 0, note: 'Reservadas por solicitudes aceptadas']
+  precio "double precision" [not null]
+  precioNegociable boolean [not null, default: false]
+  estado EstadoPublicacion [not null, default: 'activa']
+  creadaEn timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Note: 'Repuesto publicado en el catálogo por un técnico.'
+}
+
+Table Solicitud {
+  id text [pk]
+  numero serial [not null, unique, note: 'Código visible: SOL-0042']
+  publicacionId text [not null]
+  compradorId text [not null]
+  vendedorId text [not null]
+  cantidad integer [not null]
+  modalidadEntrega ModalidadEntrega [not null]
+  estado EstadoSolicitud [not null, default: 'pendiente']
+  entrega EstadoEntrega
+  nota text
+  creadaEn timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+  respondidaEn timestamp(3)
+  coordinacionFecha text
+  coordinacionHora text
+  coordinacionObservaciones text
+
+  Note: 'Pedido de compra de un técnico a otro. Al aceptarse reserva unidades.'
+}
+
+Table Operacion {
+  id text [pk]
+  numero serial [not null, unique, note: 'Código visible: OP-0017']
+  solicitudId text [not null, unique, note: 'Único: relación 1:1 con Solicitud']
+  publicacionId text [not null]
+  skuNombre text [not null]
+  compradorId text [not null]
+  vendedorId text [not null]
+  cantidad integer [not null]
+  precioPublicado "double precision" [not null]
+  modalidadEntrega ModalidadEntrega [not null]
+  estado EstadoOperacion [not null, note: 'Antes texto libre; ahora enum']
+  confirmadaPorId text [note: 'Antes sin llave foránea; ahora referencia a Tecnico']
+  fecha timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  Note: 'Entrega confirmada: descuenta inventario y queda en el historial.'
+}
+
+Table Notificacion {
+  id text [pk]
+  tecnicoId text [not null]
+  tipo text [not null]
+  titulo text [not null]
+  detalle text [not null]
+  refSolicitudId text [note: 'Antes texto suelto; ahora llave foránea']
+  refOperacionId text [note: 'Antes texto suelto; ahora llave foránea']
+  fecha timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+  leida boolean [not null, default: false]
+
+  indexes {
+    (tecnicoId, fecha) [name: 'Notificacion_tecnicoId_fecha_idx', note: 'Paginación del historial']
+  }
+
+  Note: 'Avisos internos. Se paginan por técnico, del más reciente al más antiguo.'
+}
+
+Table Calificacion {
+  id text [pk]
+  operacionId text [not null]
+  autorId text [not null]
+  calificadoId text [not null]
+  estrellas integer [not null]
+  comentario text
+  comentarioOculto boolean [not null, default: false, note: 'El admin puede ocultar el texto']
+  creadaEn timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+  indexes {
+    calificadoId [name: 'Calificacion_calificadoId_idx']
+    (operacionId, autorId) [unique, name: 'Calificacion_operacionId_autorId_key', note: 'Una calificación por participante y operación']
+  }
+
+  checks {
+    `"estrellas" BETWEEN 1 AND 5` [name: 'Calificacion_estrellas_rango']
+    `"autorId" <> "calificadoId"` [name: 'Calificacion_no_autocalificar']
+  }
+
+  Note: 'Comprador y vendedor se califican mutuamente tras una operación finalizada.'
+}
+
+// ------------------------------------------------------------ Relaciones
+// Obligatorias: no se puede borrar el padre si tiene hijos (restrict).
+// Opcionales (las 3 nuevas): si se borra el padre, la referencia queda en null.
+
+Ref: Tecnico.usuarioId - Usuario.id [delete: restrict, update: cascade]          // 1:1
+Ref: Tecnico.zonaId > Zona.id [delete: restrict, update: cascade]
+
+Ref: Publicacion.tecnicoId > Tecnico.id [delete: restrict, update: cascade]
+Ref: Publicacion.categoriaId > Categoria.id [delete: restrict, update: cascade]
+
+Ref: Solicitud.publicacionId > Publicacion.id [delete: restrict, update: cascade]
+Ref: Solicitud.compradorId > Tecnico.id [delete: restrict, update: cascade]
+Ref: Solicitud.vendedorId > Tecnico.id [delete: restrict, update: cascade]
+
+Ref: Operacion.solicitudId - Solicitud.id [delete: restrict, update: cascade]    // 1:1
+Ref: Operacion.publicacionId > Publicacion.id [delete: restrict, update: cascade]
+Ref: Operacion.compradorId > Tecnico.id [delete: restrict, update: cascade]
+Ref: Operacion.vendedorId > Tecnico.id [delete: restrict, update: cascade]
+Ref: Operacion.confirmadaPorId > Tecnico.id [delete: set null, update: cascade]   // nueva
+
+Ref: Notificacion.tecnicoId > Tecnico.id [delete: restrict, update: cascade]
+Ref: Notificacion.refSolicitudId > Solicitud.id [delete: set null, update: cascade]  // nueva
+Ref: Notificacion.refOperacionId > Operacion.id [delete: set null, update: cascade]  // nueva
+
+Ref: Calificacion.operacionId > Operacion.id [delete: restrict, update: cascade]
+Ref: Calificacion.autorId > Tecnico.id [delete: restrict, update: cascade]
+Ref: Calificacion.calificadoId > Tecnico.id [delete: restrict, update: cascade]

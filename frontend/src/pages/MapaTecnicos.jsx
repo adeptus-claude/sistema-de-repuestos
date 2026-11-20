@@ -231,7 +231,7 @@ export default function MapaTecnicos() {
                         <button
                           type="button"
                           onClick={() => setSeleccionado(p.id)}
-                          className="mt-2 w-full h-8 rounded bg-primary-container text-on-primary font-label-md text-label-md"
+                          className="mt-2 w-full h-8 rounded bg-primary-container text-on-primary font-label-md text-label-md interactivo hover:bg-primary"
                         >
                           Ver repuestos del puesto
                         </button>

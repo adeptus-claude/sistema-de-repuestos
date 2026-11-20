@@ -44,14 +44,27 @@ export function Badge({ tono = 'neutro', children, className = '' }) {
   )
 }
 
+// Todas las variantes tienen borde: hasta el botón más discreto (ghost) se ve
+// como algo que se puede presionar, no como un ícono suelto.
 const VARIANTES_BOTON = {
-  primary: 'bg-primary-container text-on-primary shadow-xs hover:bg-primary',
+  primary:
+    'bg-primary-container text-on-primary border border-primary-container shadow-xs hover:bg-primary hover:border-primary hover:shadow-level2',
   secondary:
-    'bg-surface-container-lowest text-on-surface border border-outline-variant shadow-xs hover:bg-surface-container-low',
-  ghost: 'bg-transparent text-on-surface-variant hover:bg-surface-container-low',
-  danger: 'bg-error text-on-error shadow-xs hover:bg-[#8f1414]',
-  success: 'bg-tertiary-container text-on-tertiary shadow-xs hover:bg-tertiary',
+    'bg-surface-container-lowest text-on-surface border border-outline-variant shadow-xs hover:bg-surface-container-low hover:border-outline hover:shadow-level2',
+  ghost:
+    'bg-surface-container-lowest text-on-surface-variant border border-outline-variant/80 hover:bg-surface-container-low hover:text-primary hover:border-primary-container/50 hover:shadow-xs',
+  danger:
+    'bg-error text-on-error border border-error shadow-xs hover:bg-[#8f1414] hover:border-[#8f1414] hover:shadow-level2',
+  success:
+    'bg-tertiary-container text-on-tertiary border border-tertiary-container shadow-xs hover:bg-tertiary hover:border-tertiary hover:shadow-level2',
 }
+
+// Al pasar el mouse: el botón sube 1 px y el ícono crece. Al presionar: se
+// "hunde" con un pequeño rebote. Solo transformaciones (no layout), así que
+// no mueve nada alrededor.
+const ANIM_BOTON = { reposo: { y: 0, scale: 1 }, hover: { y: -1, scale: 1 }, tap: { y: 0, scale: 0.95 } }
+const ANIM_ICONO = { reposo: { scale: 1, rotate: 0 }, hover: { scale: 1.15, rotate: -6 }, tap: { scale: 0.9, rotate: 0 } }
+const RESORTE = { type: 'spring', stiffness: 520, damping: 26, mass: 0.6 }
 
 export function Button({
   variant = 'primary',
@@ -61,24 +74,38 @@ export function Button({
   type = 'button',
   ...rest
 }) {
-  const clases = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 px-4 rounded-md font-label-md text-label-md transition-all outline-none disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
+  const soloIcono = Boolean(icon) && (children === undefined || children === null || children === false)
+  const clases = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 ${soloIcono ? 'w-9 px-0' : 'px-4'} rounded-md font-label-md text-label-md transition-[background-color,border-color,color,box-shadow] duration-150 outline-none disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
+  // Un botón de solo ícono necesita nombre accesible: se toma de `title`.
+  const etiqueta = rest['aria-label'] || (soloIcono ? rest.title : undefined)
+
   if (sinMovimiento()) {
     return (
-      <button type={type} className={clases} {...rest}>
+      <button type={type} className={clases} aria-label={etiqueta} {...rest}>
         {icon && <Icon name={icon} size={18} />}
         {children}
       </button>
     )
   }
+  const activo = !rest.disabled
   return (
     <motion.button
       type={type}
       className={clases}
-      whileTap={rest.disabled ? undefined : { scale: 0.97 }}
-      transition={{ duration: 0.1 }}
+      aria-label={etiqueta}
+      variants={ANIM_BOTON}
+      initial={false}
+      animate="reposo"
+      whileHover={activo ? 'hover' : undefined}
+      whileTap={activo ? 'tap' : undefined}
+      transition={RESORTE}
       {...rest}
     >
-      {icon && <Icon name={icon} size={18} />}
+      {icon && (
+        <motion.span className="flex" variants={ANIM_ICONO} transition={RESORTE}>
+          <Icon name={icon} size={18} />
+        </motion.span>
+      )}
       {children}
     </motion.button>
   )

@@ -94,3 +94,14 @@ export function tonoEstado(estado) {
       return 'neutro'
   }
 }
+
+// Código corto para mostrar a las personas: SOL-0042 / OP-0017. El id (UUID)
+// es solo interno (URLs, API). Si aún no llega `numero`, se usa un recorte
+// del id para no mostrar nunca los 36 caracteres.
+function codigo(prefijo, registro) {
+  if (!registro) return '—'
+  if (Number.isInteger(registro.numero)) return `${prefijo}-${String(registro.numero).padStart(4, '0')}`
+  return `${prefijo}-${String(registro.id || '').slice(0, 6).toUpperCase()}`
+}
+export const codigoSolicitud = (s) => codigo('SOL', s)
+export const codigoOperacion = (o) => codigo('OP', o)

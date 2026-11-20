@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { EmptyState, PageHeader, Table, Td, Tr } from '../../components/ui'
-import { bs, ETIQUETA_ENTREGA, fechaHora } from '../../lib/format'
+import { bs, codigoOperacion, ETIQUETA_ENTREGA, fechaHora } from '../../lib/format'
 
 const COLUMNAS = [
+  { label: 'Código' },
   { label: 'Repuesto' },
   { label: 'Comprador' },
   { label: 'Vendedor' },
@@ -33,6 +34,9 @@ export default function AdminOperaciones() {
         <Table columnas={COLUMNAS}>
           {adminOperaciones.map((o) => (
             <Tr key={o.id}>
+              <Td className="tnum font-label-md text-label-md whitespace-nowrap">
+                {codigoOperacion(o)}
+              </Td>
               <Td className="truncate max-w-[14rem]">{o.skuNombre}</Td>
               <Td>{o.comprador?.taller}</Td>
               <Td>{o.vendedor?.taller}</Td>

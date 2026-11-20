@@ -19,6 +19,7 @@ import {
 } from '../components/ui'
 import {
   bs,
+  codigoSolicitud,
   ETIQUETA_ENTREGA,
   ETIQUETA_OPERACION,
   ETIQUETA_SOLICITUD,
@@ -170,7 +171,9 @@ export default function Solicitudes() {
               return (
                 <Tr key={s.id} onClick={() => navigate(`/solicitudes/${s.id}`)}>
                   <Td>
-                    <span className="font-label-md text-label-md tnum text-on-surface">{s.id}</span>
+                    <span className="font-label-md text-label-md tnum text-on-surface">
+                      {codigoSolicitud(s)}
+                    </span>
                     <span className="block font-label-sm text-label-sm text-outline">
                       {fechaHora(s.creadaEn)}
                     </span>

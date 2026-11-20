@@ -19,6 +19,7 @@ import {
 } from '../components/ui'
 import {
   bs,
+  codigoSolicitud,
   ETIQUETA_ENTREGA,
   ETIQUETA_OPERACION,
   ETIQUETA_SOLICITUD,
@@ -202,10 +203,10 @@ export default function DetalleSolicitud() {
               Solicitudes
             </Link>
             <Icon name="chevron_right" size={16} />
-            <span className="tnum">{solicitud.id}</span>
+            <span className="tnum">{codigoSolicitud(solicitud)}</span>
           </nav>
         }
-        titulo={`Solicitud ${solicitud.id}`}
+        titulo={`Solicitud ${codigoSolicitud(solicitud)}`}
         descripcion={
           <span className="flex items-center gap-space-sm flex-wrap">
             <Badge tono={tonoEstado(solicitud.estado)}>

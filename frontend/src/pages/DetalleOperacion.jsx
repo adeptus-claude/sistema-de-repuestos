@@ -17,7 +17,15 @@ import {
   SelectorEstrellas,
   Textarea,
 } from '../components/ui'
-import { bs, ETIQUETA_ENTREGA, ETIQUETA_OPERACION, fechaHora, tonoEstado } from '../lib/format'
+import {
+  bs,
+  codigoOperacion,
+  codigoSolicitud,
+  ETIQUETA_ENTREGA,
+  ETIQUETA_OPERACION,
+  fechaHora,
+  tonoEstado,
+} from '../lib/format'
 
 const MAX_COMENTARIO = 500
 
@@ -180,10 +188,10 @@ export default function DetalleOperacion() {
               Mis operaciones
             </Link>
             <Icon name="chevron_right" size={16} />
-            <span className="tnum">{op.id}</span>
+            <span className="tnum">{codigoOperacion(op)}</span>
           </nav>
         }
-        titulo={`Operación ${op.id}`}
+        titulo={`Operación ${codigoOperacion(op)}`}
         descripcion={
           <span className="flex items-center gap-space-sm flex-wrap">
             <Badge tono={tonoEstado(op.estado)}>{ETIQUETA_OPERACION[op.estado]}</Badge>
@@ -327,10 +335,16 @@ export default function DetalleOperacion() {
             <CardTitle icon="fact_check" title="Registro del sistema" />
             <dl className="flex flex-col gap-space-md">
               <Dato etiqueta="Código de operación">
-                <span className="tnum">{op.id}</span>
+                <span className="tnum">{codigoOperacion(op)}</span>
               </Dato>
               <Dato etiqueta="Solicitud origen">
-                <span className="tnum">{op.solicitudId}</span>
+                {solicitud ? (
+                  <Link to={`/solicitudes/${solicitud.id}`} className="tnum text-primary hover:underline">
+                    {codigoSolicitud(solicitud)}
+                  </Link>
+                ) : (
+                  '—'
+                )}
               </Dato>
               <Dato etiqueta="Confirmada por">
                 {op.confirmadaPor ? tecnicoPorId(op.confirmadaPor)?.nombreCorto : '—'}

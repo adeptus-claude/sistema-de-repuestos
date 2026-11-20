@@ -184,24 +184,35 @@ export default function Login() {
             <p className="font-label-md text-label-md uppercase tracking-wider text-secondary">
               Cuentas de demostración
             </p>
-            {CUENTAS_DEMO.map((c) => (
-              <button
-                key={c.correo}
-                type="button"
-                onClick={() => {
-                  setCorreo(c.correo)
-                  setError('')
-                }}
-                className="flex items-start gap-space-sm text-left px-space-sm py-space-sm rounded hover:bg-surface-container-low transition-colors"
-              >
-                <Icon name="account_circle" size={20} className="text-primary mt-0.5" />
-                <div className="min-w-0">
-                  <p className="font-label-md text-label-md text-on-surface">{c.correo}</p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">{c.rol}</p>
-                  <p className="font-label-sm text-label-sm text-outline truncate">{c.taller}</p>
-                </div>
-              </button>
-            ))}
+            {CUENTAS_DEMO.map((c) => {
+              const elegida = correo === c.correo
+              return (
+                <button
+                  key={c.correo}
+                  type="button"
+                  aria-pressed={elegida}
+                  onClick={() => {
+                    setCorreo(c.correo)
+                    setError('')
+                  }}
+                  className={`interactivo flex items-start gap-space-sm text-left px-space-sm py-space-sm rounded-md border ${
+                    elegida
+                      ? 'border-primary-container bg-primary-fixed/40'
+                      : 'border-outline-variant/70 bg-surface-container-lowest hover:bg-surface-container-low hover:border-outline'
+                  }`}
+                >
+                  <Icon name="account_circle" size={20} className="text-primary mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-label-md text-label-md text-on-surface">{c.correo}</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">{c.rol}</p>
+                    <p className="font-label-sm text-label-sm text-outline truncate">{c.taller}</p>
+                  </div>
+                  {elegida && (
+                    <Icon name="check_circle" size={20} fill className="text-primary mt-0.5 inline-block check-aparece" />
+                  )}
+                </button>
+              )
+            })}
           </div>
 
           <button

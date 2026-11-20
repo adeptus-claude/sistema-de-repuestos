@@ -226,7 +226,7 @@ export default function Catalogo() {
         <button
           type="button"
           onClick={() => set('marca', '')}
-          className={`flex flex-col items-center justify-center gap-space-xs py-space-md rounded-lg border transition-colors ${
+          className={`flex flex-col items-center justify-center gap-space-xs py-space-md rounded-lg border interactivo ${
             !filtros.marca
               ? 'border-primary-container bg-surface-container-low text-primary'
               : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low'
@@ -250,7 +250,7 @@ export default function Catalogo() {
               key={m}
               type="button"
               onClick={() => set('marca', m)}
-              className={`flex flex-col items-center justify-center gap-space-xs py-space-md rounded-lg border transition-colors ${
+              className={`flex flex-col items-center justify-center gap-space-xs py-space-md rounded-lg border interactivo ${
                 filtros.marca === m
                   ? 'border-primary-container bg-surface-container-low text-primary'
                   : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low'

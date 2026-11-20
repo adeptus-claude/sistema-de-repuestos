@@ -6,6 +6,10 @@
 
 generator client {
   provider = "prisma-client-js"
+  // Cada `include` se resuelve con JOIN en una sola consulta, en vez de una
+  // consulta extra por relación. Con la base en otra región (~190 ms por viaje
+  // de red), eso es la diferencia entre 1 y 4 viajes por petición.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -126,6 +130,9 @@ model Publicacion {
 
 model Solicitud {
   id               String           @id @default(uuid())
+  // Código visible para las personas (SOL-0042). El id (UUID) sigue siendo la
+  // clave interna y la de las URLs: no es adivinable, el número sí.
+  numero           Int              @unique @default(autoincrement())
   publicacionId    String
   publicacion      Publicacion      @relation(fields: [publicacionId], references: [id])
   compradorId      String
@@ -149,6 +156,8 @@ model Solicitud {
 
 model Operacion {
   id               String           @id @default(uuid())
+  // Código visible (OP-0017); ver Solicitud.numero.
+  numero           Int              @unique @default(autoincrement())
   solicitudId      String           @unique
   solicitud        Solicitud        @relation(fields: [solicitudId], references: [id])
   publicacionId    String

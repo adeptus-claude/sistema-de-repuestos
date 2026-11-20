@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { MARCAS, MODELOS } from '../data/mockData.js'
 import { apiFetch, guardarToken, obtenerToken } from '../lib/api.js'
+import { optimizarImagen, tamanoLegible } from '../lib/imagen.js'
+import PantallaCarga from '../components/PantallaCarga.jsx'
 
 const DemoContext = createContext(null)
 
@@ -100,6 +102,31 @@ export function DemoProvider({ children }) {
 
   const usuarioId = usuario?.id || null
 
+  // --- Pantalla de carga ------------------------------------------------------
+  // conCarga({ titulo, pasos }, async (ctl) => ...) muestra el panel centrado
+  // mientras dura la acción. ctl.paso(i) avanza al paso i, ctl.detalle(i, txt)
+  // agrega un dato a un paso y ctl.progreso(pct) llena el anillo (subidas).
+  const [carga, setCarga] = useState(null)
+  const idCarga = useRef(0)
+
+  const conCarga = useCallback(async ({ titulo, pasos = [] }, accion) => {
+    const id = ++idCarga.current
+    const actualizar = (cambio) =>
+      setCarga((c) => (c && c.id === id ? { ...c, ...cambio(c) } : c))
+    setCarga({ id, titulo, pasos: pasos.map((texto) => ({ texto })), paso: 0, progreso: null })
+    const ctl = {
+      paso: (i) => actualizar(() => ({ paso: i, progreso: null })),
+      detalle: (i, detalle) =>
+        actualizar((c) => ({ pasos: c.pasos.map((p, j) => (j === i ? { ...p, detalle } : p)) })),
+      progreso: (pct) => actualizar(() => ({ progreso: pct })),
+    }
+    try {
+      return await accion(ctl)
+    } finally {
+      setCarga((c) => (c && c.id === id ? null : c))
+    }
+  }, [])
+
   const aviso = useCallback((texto, tono = 'exito') => {
     const emisor = { exito: toast.success, aviso: toast.warning, error: toast.error }
     ;(emisor[tono] || toast)(texto)
@@ -197,13 +224,14 @@ export function DemoProvider({ children }) {
   }, [])
 
   const alternarComentarioCalificacion = useCallback(
-    async (id) => {
-      const r = await apiFetch(`/admin/calificaciones/${id}/comentario`, { method: 'PATCH' })
-      if (!r.ok) return aviso(r.error, 'error')
-      await cargarAdminCalificaciones()
-      aviso(r.calificacion.comentarioOculto ? 'Comentario ocultado.' : 'Comentario visible otra vez.')
-    },
-    [cargarAdminCalificaciones, aviso],
+    (id) =>
+      conCarga({ titulo: 'Actualizando el comentario' }, async () => {
+        const r = await apiFetch(`/admin/calificaciones/${id}/comentario`, { method: 'PATCH' })
+        if (!r.ok) return aviso(r.error, 'error')
+        await cargarAdminCalificaciones()
+        aviso(r.calificacion.comentarioOculto ? 'Comentario ocultado.' : 'Comentario visible otra vez.')
+      }),
+    [conCarga, cargarAdminCalificaciones, aviso],
   )
 
   const cargarReportes = useCallback(async () => {
@@ -235,82 +263,88 @@ export function DemoProvider({ children }) {
   )
 
   const suspenderTecnico = useCallback(
-    async (id) => {
-      const r = await apiFetch(`/admin/tecnicos/${id}/estado`, { method: 'PATCH' })
-      if (!r.ok) return aviso(r.error, 'error')
-      await cargarAdminTecnicos()
-      aviso(r.estado === 'activo' ? 'Cuenta reactivada.' : 'Cuenta suspendida.')
-    },
-    [cargarAdminTecnicos, aviso],
+    (id) =>
+      conCarga({ titulo: 'Actualizando la cuenta' }, async () => {
+        const r = await apiFetch(`/admin/tecnicos/${id}/estado`, { method: 'PATCH' })
+        if (!r.ok) return aviso(r.error, 'error')
+        await cargarAdminTecnicos()
+        aviso(r.estado === 'activo' ? 'Cuenta reactivada.' : 'Cuenta suspendida.')
+      }),
+    [conCarga, cargarAdminTecnicos, aviso],
   )
 
   const crearCategoria = useCallback(
-    async (nombre) => {
-      const r = await apiFetch('/admin/categorias', { method: 'POST', body: { nombre } })
-      if (!r.ok) {
-        aviso(r.error, 'error')
-        return r
-      }
-      await cargarCategorias()
-      aviso('Categoría creada.')
-      return { ok: true }
-    },
-    [cargarCategorias, aviso],
+    (nombre) =>
+      conCarga({ titulo: 'Creando la categoría' }, async () => {
+        const r = await apiFetch('/admin/categorias', { method: 'POST', body: { nombre } })
+        if (!r.ok) {
+          aviso(r.error, 'error')
+          return r
+        }
+        await cargarCategorias()
+        aviso('Categoría creada.')
+        return { ok: true }
+      }),
+    [conCarga, cargarCategorias, aviso],
   )
 
   const actualizarCategoria = useCallback(
-    async (id, nombre) => {
-      const r = await apiFetch(`/admin/categorias/${id}`, { method: 'PUT', body: { nombre } })
-      if (!r.ok) {
-        aviso(r.error, 'error')
-        return r
-      }
-      await cargarCategorias()
-      aviso('Categoría actualizada.')
-      return { ok: true }
-    },
-    [cargarCategorias, aviso],
+    (id, nombre) =>
+      conCarga({ titulo: 'Guardando la categoría' }, async () => {
+        const r = await apiFetch(`/admin/categorias/${id}`, { method: 'PUT', body: { nombre } })
+        if (!r.ok) {
+          aviso(r.error, 'error')
+          return r
+        }
+        await cargarCategorias()
+        aviso('Categoría actualizada.')
+        return { ok: true }
+      }),
+    [conCarga, cargarCategorias, aviso],
   )
 
   const eliminarCategoria = useCallback(
-    async (id) => {
-      const r = await apiFetch(`/admin/categorias/${id}`, { method: 'DELETE' })
-      if (!r.ok) {
-        aviso(r.error, 'error')
-        return r
-      }
-      await cargarCategorias()
-      aviso('Categoría eliminada.', 'aviso')
-      return { ok: true }
-    },
-    [cargarCategorias, aviso],
+    (id) =>
+      conCarga({ titulo: 'Eliminando la categoría' }, async () => {
+        const r = await apiFetch(`/admin/categorias/${id}`, { method: 'DELETE' })
+        if (!r.ok) {
+          aviso(r.error, 'error')
+          return r
+        }
+        await cargarCategorias()
+        aviso('Categoría eliminada.', 'aviso')
+        return { ok: true }
+      }),
+    [conCarga, cargarCategorias, aviso],
   )
 
   const alternarEstadoPublicacionAdmin = useCallback(
-    async (id) => {
-      const r = await apiFetch(`/admin/publicaciones/${id}/estado`, { method: 'PATCH' })
-      if (!r.ok) return aviso(r.error, 'error')
-      await cargarAdminPublicaciones()
-      aviso(
-        r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
-      )
-    },
-    [cargarAdminPublicaciones, aviso],
+    (id) =>
+      conCarga({ titulo: 'Actualizando la publicación' }, async () => {
+        const r = await apiFetch(`/admin/publicaciones/${id}/estado`, { method: 'PATCH' })
+        if (!r.ok) return aviso(r.error, 'error')
+        await cargarAdminPublicaciones()
+        aviso(
+          r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
+        )
+      }),
+    [conCarga, cargarAdminPublicaciones, aviso],
   )
 
   // Al montar: si hay una sesión guardada (token JWT), se intenta restaurar.
   useEffect(() => {
     const token = obtenerToken()
     if (!token) return
-    ;(async () => {
+    conCarga({ titulo: 'Abriendo tu sesión', pasos: ['Verificando tu sesión', 'Cargando tu información'] }, async (ctl) => {
       const r = await apiFetch('/auth/me')
       if (!r.ok) {
         guardarToken(null)
         return
       }
-      setUsuario(aplanarUsuario(r.usuario))
+      ctl.paso(1)
       await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
-    })()
+      setUsuario(aplanarUsuario(r.usuario))
+    })
     // Solo debe ejecutarse una vez, al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -348,52 +382,76 @@ export function DemoProvider({ children }) {
   )
 
   // --- Sesión -------------------------------------------------------------
-  const iniciarSesion = useCallback(
-    async (correo, password) => {
-      const r = await apiFetch('/auth/login', {
-        method: 'POST',
-        body: { correo, password },
-        auth: false,
-      })
-      if (!r.ok) return r
+  // Tras autenticarse se cargan los datos ANTES de fijar el usuario: así se
+  // entra a la app con todo listo, en vez de ver pantallas vacías que se llenan.
+  const entrarConSesion = useCallback(
+    async (r) => {
       guardarToken(r.token)
-      setUsuario(aplanarUsuario(r.usuario))
       await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
-      return { ok: true }
+      setUsuario(aplanarUsuario(r.usuario))
     },
     [cargarTodo, cargarTodoAdmin],
+  )
+
+  const iniciarSesion = useCallback(
+    (correo, password) =>
+      conCarga(
+        { titulo: 'Iniciando sesión', pasos: ['Verificando tus credenciales', 'Cargando tu información'] },
+        async (ctl) => {
+          const r = await apiFetch('/auth/login', {
+            method: 'POST',
+            body: { correo, password },
+            auth: false,
+          })
+          if (!r.ok) return r
+          ctl.paso(1)
+          await entrarConSesion(r)
+          return { ok: true }
+        },
+      ),
+    [conCarga, entrarConSesion],
   )
 
   const registrarTecnico = useCallback(
-    async (datos) => {
-      const r = await apiFetch('/auth/register', { method: 'POST', body: datos, auth: false })
-      if (!r.ok) return r
-      guardarToken(r.token)
-      setUsuario(aplanarUsuario(r.usuario))
-      await cargarTodo()
-      return { ok: true }
-    },
-    [cargarTodo],
+    (datos) =>
+      conCarga(
+        { titulo: 'Creando tu cuenta', pasos: ['Registrando tu taller', 'Preparando tu panel'] },
+        async (ctl) => {
+          const r = await apiFetch('/auth/register', { method: 'POST', body: datos, auth: false })
+          if (!r.ok) return r
+          ctl.paso(1)
+          await entrarConSesion(r)
+          return { ok: true }
+        },
+      ),
+    [conCarga, entrarConSesion],
   )
 
-  const solicitarRecuperacion = useCallback(async (correo) => {
-    return apiFetch('/auth/olvide-password', { method: 'POST', body: { correo }, auth: false })
-  }, [])
+  const solicitarRecuperacion = useCallback(
+    (correo) =>
+      conCarga({ titulo: 'Generando enlace de recuperación' }, () =>
+        apiFetch('/auth/olvide-password', { method: 'POST', body: { correo }, auth: false }),
+      ),
+    [conCarga],
+  )
 
   const restablecerPassword = useCallback(
-    async (token, password) => {
-      const r = await apiFetch('/auth/restablecer-password', {
-        method: 'POST',
-        body: { token, password },
-        auth: false,
-      })
-      if (!r.ok) return r
-      guardarToken(r.token)
-      setUsuario(aplanarUsuario(r.usuario))
-      await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
-      return { ok: true }
-    },
-    [cargarTodo, cargarTodoAdmin],
+    (token, password) =>
+      conCarga(
+        { titulo: 'Cambiando tu contraseña', pasos: ['Guardando la contraseña nueva', 'Iniciando sesión'] },
+        async (ctl) => {
+          const r = await apiFetch('/auth/restablecer-password', {
+            method: 'POST',
+            body: { token, password },
+            auth: false,
+          })
+          if (!r.ok) return r
+          ctl.paso(1)
+          await entrarConSesion(r)
+          return { ok: true }
+        },
+      ),
+    [conCarga, entrarConSesion],
   )
 
   const cerrarSesion = useCallback(() => {
@@ -412,18 +470,54 @@ export function DemoProvider({ children }) {
   }, [])
 
   // --- Inventario ---------------------------------------------------------
+  // Guardar con foto: optimizar en el navegador → subir (con % real) → guardar.
+  // Sin foto nueva (p. ej. solo cambiar cantidad), solo el último paso.
+  const guardarConFoto = useCallback(
+    (titulo, datos, enviar) => {
+      const conFoto = datos.imagen instanceof File
+      const pasos = conFoto
+        ? ['Optimizando la foto', 'Subiendo la foto', 'Guardando en el catálogo']
+        : ['Guardando los cambios']
+      return conCarga({ titulo, pasos }, async (ctl) => {
+        let imagen = datos.imagen
+        if (conFoto) {
+          const opt = await optimizarImagen(datos.imagen)
+          imagen = opt.archivo
+          ctl.detalle(
+            0,
+            opt.despues < opt.antes
+              ? `${tamanoLegible(opt.antes)} → ${tamanoLegible(opt.despues)}`
+              : tamanoLegible(opt.antes),
+          )
+          ctl.paso(1)
+        }
+        const r = await enviar(formDataPublicacion({ ...datos, imagen }), (pct) => {
+          ctl.progreso(pct)
+          // Subida terminada: ahora el servidor la guarda en Cloudinary y la base.
+          if (pct >= 100) ctl.paso(2)
+        })
+        if (!r.ok) return r
+        ctl.paso(pasos.length - 1)
+        await cargarPublicaciones()
+        return r
+      })
+    },
+    [conCarga, cargarPublicaciones],
+  )
+
   const crearPublicacion = useCallback(
     async (datos) => {
-      const r = await apiFetch('/publicaciones', { method: 'POST', body: formDataPublicacion(datos) })
+      const r = await guardarConFoto('Publicando tu repuesto', datos, (body, onProgreso) =>
+        apiFetch('/publicaciones', { method: 'POST', body, onProgreso }),
+      )
       if (!r.ok) {
         aviso(r.error, 'error')
         return r
       }
-      await cargarPublicaciones()
       aviso('Repuesto publicado en tu inventario.')
       return { ok: true, id: r.publicacion.id }
     },
-    [cargarPublicaciones, aviso],
+    [guardarConFoto, aviso],
   )
 
   // Acepta parches parciales (p. ej. solo cantidadTotal desde "Mi inventario"):
@@ -432,115 +526,161 @@ export function DemoProvider({ children }) {
   const actualizarPublicacion = useCallback(
     async (id, datos) => {
       const actual = publicaciones.find((p) => p.id === id) || {}
-      const r = await apiFetch(`/publicaciones/${id}`, {
-        method: 'PUT',
-        body: formDataPublicacion({ ...actual, ...datos }),
-      })
+      const r = await guardarConFoto(
+        'Actualizando la publicación',
+        { ...actual, ...datos },
+        (body, onProgreso) =>
+          apiFetch(`/publicaciones/${id}`, {
+            method: 'PUT',
+            body,
+            // Sin foto nueva no hay subida que medir.
+            onProgreso: datos.imagen instanceof File ? onProgreso : undefined,
+          }),
+      )
       if (!r.ok) {
         aviso(r.error, 'error')
         return r
       }
-      await cargarPublicaciones()
       aviso('Publicación actualizada.')
       return { ok: true }
     },
-    [publicaciones, cargarPublicaciones, aviso],
+    [publicaciones, guardarConFoto, aviso],
   )
 
   const alternarEstadoPublicacion = useCallback(
-    async (id) => {
-      const r = await apiFetch(`/publicaciones/${id}/estado`, { method: 'PATCH' })
-      if (!r.ok) return aviso(r.error, 'error')
-      await cargarPublicaciones()
-      aviso(
-        r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
-      )
-    },
-    [cargarPublicaciones, aviso],
+    (id) =>
+      conCarga({ titulo: 'Actualizando la publicación' }, async () => {
+        const r = await apiFetch(`/publicaciones/${id}/estado`, { method: 'PATCH' })
+        if (!r.ok) return aviso(r.error, 'error')
+        await cargarPublicaciones()
+        aviso(
+          r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
+        )
+      }),
+    [conCarga, cargarPublicaciones, aviso],
   )
 
   // --- Solicitudes ----------------------------------------------------------
+  // Patrón de las acciones de solicitudes: [enviar al servidor] → [actualizar
+  // pantallas], con el panel de carga mostrando en qué paso va.
+  const accionConRecarga = useCallback(
+    (titulo, pasos, llamar, recargar) =>
+      conCarga({ titulo, pasos }, async (ctl) => {
+        const r = await llamar()
+        if (!r.ok) return r
+        ctl.paso(pasos.length - 1)
+        await recargar()
+        return r
+      }),
+    [conCarga],
+  )
+
   const crearSolicitud = useCallback(
     async ({ publicacionId, cantidad, modalidadEntrega, nota }) => {
-      const r = await apiFetch('/solicitudes', {
-        method: 'POST',
-        body: { publicacionId, cantidad, modalidadEntrega, nota },
-      })
+      const r = await accionConRecarga(
+        'Enviando tu solicitud',
+        ['Reservando tu pedido con el vendedor', 'Actualizando tus solicitudes'],
+        () =>
+          apiFetch('/solicitudes', {
+            method: 'POST',
+            body: { publicacionId, cantidad, modalidadEntrega, nota },
+          }),
+        () => Promise.all([cargarSolicitudes(), cargarPublicaciones()]),
+      )
       if (!r.ok) return r
-      await Promise.all([cargarSolicitudes(), cargarPublicaciones()])
       aviso('Solicitud enviada. El vendedor recibirá una notificación interna.')
       return { ok: true, id: r.solicitud.id }
     },
-    [cargarSolicitudes, cargarPublicaciones, aviso],
+    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, aviso],
   )
 
   const responderSolicitud = useCallback(
     async (solicitudId, decision) => {
-      const accion = decision === 'aceptada' ? 'aceptar' : 'rechazar'
-      const r = await apiFetch(`/solicitudes/${solicitudId}/${accion}`, { method: 'PATCH' })
+      const acepta = decision === 'aceptada'
+      const r = await accionConRecarga(
+        acepta ? 'Aceptando la solicitud' : 'Rechazando la solicitud',
+        [acepta ? 'Reservando las unidades' : 'Registrando tu respuesta', 'Actualizando tus solicitudes'],
+        () => apiFetch(`/solicitudes/${solicitudId}/${acepta ? 'aceptar' : 'rechazar'}`, { method: 'PATCH' }),
+        () => Promise.all([cargarSolicitudes(), cargarPublicaciones()]),
+      )
       if (!r.ok) return r
-      await Promise.all([cargarSolicitudes(), cargarPublicaciones()])
       aviso(
-        decision === 'aceptada' ? 'Solicitud aceptada. Unidades reservadas.' : 'Solicitud rechazada.',
-        decision === 'aceptada' ? 'exito' : 'aviso',
+        acepta ? 'Solicitud aceptada. Unidades reservadas.' : 'Solicitud rechazada.',
+        acepta ? 'exito' : 'aviso',
       )
       return { ok: true }
     },
-    [cargarSolicitudes, cargarPublicaciones, aviso],
+    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, aviso],
   )
 
   const cancelarSolicitud = useCallback(
     async (solicitudId) => {
-      const r = await apiFetch(`/solicitudes/${solicitudId}/cancelar`, { method: 'PATCH' })
+      const r = await accionConRecarga(
+        'Cancelando la solicitud',
+        ['Liberando las unidades reservadas', 'Actualizando tus solicitudes'],
+        () => apiFetch(`/solicitudes/${solicitudId}/cancelar`, { method: 'PATCH' }),
+        () => Promise.all([cargarSolicitudes(), cargarPublicaciones()]),
+      )
       if (!r.ok) return r
-      await Promise.all([cargarSolicitudes(), cargarPublicaciones()])
       aviso('Solicitud cancelada. Se liberaron las unidades reservadas.', 'aviso')
       return { ok: true }
     },
-    [cargarSolicitudes, cargarPublicaciones, aviso],
+    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, aviso],
   )
 
   const guardarCoordinacion = useCallback(
     async (solicitudId, coordinacion) => {
-      const r = await apiFetch(`/solicitudes/${solicitudId}/coordinacion`, {
-        method: 'PATCH',
-        body: coordinacion,
-      })
+      const r = await accionConRecarga(
+        'Guardando la coordinación',
+        ['Registrando fecha y hora de entrega', 'Avisando a la otra parte'],
+        () =>
+          apiFetch(`/solicitudes/${solicitudId}/coordinacion`, {
+            method: 'PATCH',
+            body: coordinacion,
+          }),
+        cargarSolicitudes,
+      )
       if (!r.ok) return r
-      await cargarSolicitudes()
       aviso('Datos de coordinación guardados.')
       return { ok: true }
     },
-    [cargarSolicitudes, aviso],
+    [accionConRecarga, cargarSolicitudes, aviso],
   )
 
   const confirmarEntrega = useCallback(
     async (solicitudId) => {
-      const r = await apiFetch(`/solicitudes/${solicitudId}/confirmar-entrega`, {
-        method: 'PATCH',
-      })
+      const r = await accionConRecarga(
+        'Confirmando la entrega',
+        ['Descontando del inventario', 'Registrando la operación'],
+        () => apiFetch(`/solicitudes/${solicitudId}/confirmar-entrega`, { method: 'PATCH' }),
+        () => Promise.all([cargarSolicitudes(), cargarPublicaciones(), cargarOperaciones()]),
+      )
       if (!r.ok) return r
-      await Promise.all([cargarSolicitudes(), cargarPublicaciones(), cargarOperaciones()])
       aviso('Entrega confirmada. Inventario actualizado y operación registrada.')
       return { ok: true, operacionId: r.operacion.id }
     },
-    [cargarSolicitudes, cargarPublicaciones, cargarOperaciones, aviso],
+    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, cargarOperaciones, aviso],
   )
 
   // --- Calificaciones -------------------------------------------------------
   // Recarga técnicos además de operaciones: la reputación del calificado cambia.
   const calificarOperacion = useCallback(
     async (operacionId, { estrellas, comentario }) => {
-      const r = await apiFetch(`/operaciones/${operacionId}/calificacion`, {
-        method: 'POST',
-        body: { estrellas, comentario },
-      })
+      const r = await accionConRecarga(
+        'Enviando tu calificación',
+        ['Guardando tu calificación', 'Actualizando la reputación'],
+        () =>
+          apiFetch(`/operaciones/${operacionId}/calificacion`, {
+            method: 'POST',
+            body: { estrellas, comentario },
+          }),
+        () => Promise.all([cargarOperaciones(), cargarTecnicos()]),
+      )
       if (!r.ok) return r
-      await Promise.all([cargarOperaciones(), cargarTecnicos()])
       aviso('Calificación enviada. ¡Gracias!')
       return { ok: true }
     },
-    [cargarOperaciones, cargarTecnicos, aviso],
+    [accionConRecarga, cargarOperaciones, cargarTecnicos, aviso],
   )
 
   // Las calificaciones recibidas se piden al abrir un perfil (no se cargan todas
@@ -631,7 +771,12 @@ export function DemoProvider({ children }) {
     alternarComentarioCalificacion,
   }
 
-  return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>
+  return (
+    <DemoContext.Provider value={value}>
+      {children}
+      <PantallaCarga carga={carga} />
+    </DemoContext.Provider>
+  )
 }
 
 export function useDemo() {

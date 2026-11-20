@@ -14,7 +14,14 @@ import {
   Thumb,
   Tr,
 } from '../components/ui'
-import { bs, ETIQUETA_ENTREGA, ETIQUETA_OPERACION, fechaHora, tonoEstado } from '../lib/format'
+import {
+  bs,
+  codigoOperacion,
+  ETIQUETA_ENTREGA,
+  ETIQUETA_OPERACION,
+  fechaHora,
+  tonoEstado,
+} from '../lib/format'
 
 export default function Operaciones() {
   const navigate = useNavigate()
@@ -122,7 +129,7 @@ export default function Operaciones() {
               return (
                 <Tr key={o.id} onClick={() => navigate(`/operaciones/${o.id}`)}>
                   <Td>
-                    <span className="font-label-md text-label-md tnum">{o.id}</span>
+                    <span className="font-label-md text-label-md tnum">{codigoOperacion(o)}</span>
                     <span className="block font-label-sm text-label-sm text-outline">
                       {fechaHora(o.fecha)}
                     </span>

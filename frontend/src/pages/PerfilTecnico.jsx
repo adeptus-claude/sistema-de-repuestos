@@ -195,7 +195,7 @@ export default function PerfilTecnico() {
                       key={p.id}
                       type="button"
                       onClick={() => navigate(esPropio ? `/inventario/${p.id}` : `/repuesto/${p.id}`)}
-                      className="text-left rounded-lg border border-outline-variant/60 overflow-hidden hover:border-primary-container/60 hover:shadow-level2 transition-all flex flex-col"
+                      className="text-left rounded-lg border border-outline-variant/60 overflow-hidden hover:border-primary-container/60 hover:shadow-level2 interactivo flex flex-col"
                     >
                       <FotoRepuesto
                         categoriaId={p.categoriaId}

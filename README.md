@@ -18,12 +18,18 @@ backend/    Node.js + Express + Prisma — API REST (ver backend/README.md)
 
 ## Puesta en marcha rápida
 
-Hace falta levantar **ambos** al mismo tiempo, cada uno en su propia terminal:
+Desde la **carpeta raíz** del proyecto, en una sola terminal:
 
 ```bash
-cd backend && npm install && npm run dev    # http://localhost:4000
-cd frontend && npm install && npm run dev   # http://localhost:5173
+npm install   # instala la raíz, backend/ y frontend/ (solo la primera vez o tras un pull)
+npm run dev   # levanta backend (:4000) y frontend (:5173) juntos
 ```
+
+La salida de cada uno aparece marcada con `[backend]` o `[frontend]`, y Ctrl+C detiene los
+dos. Abre `http://localhost:5173`, o la dirección `Network:` desde otro dispositivo de tu red.
+
+Si prefieres verlos por separado, sigue funcionando la forma anterior: `npm run dev` dentro
+de `backend/` y dentro de `frontend/`, cada uno en su propia terminal.
 
 > **Recién clonado**: antes de levantar el backend hay que crear `backend/.env` a partir de
 > `backend/.env.example` con las claves reales (no están en git; pídelas al equipo). Sin ese

@@ -1,0 +1,12 @@
+{
+  "name": "repuestos-moviles",
+  "private": true,
+  "description": "Atajos para levantar backend y frontend juntos desde la carpeta raíz.",
+  "scripts": {
+    "postinstall": "cd backend && npm install && cd ../frontend && npm install",
+    "dev": "concurrently --names backend,frontend --prefix-colors blue,green \"cd backend && npm run dev\" \"cd frontend && npm run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}

@@ -25,6 +25,10 @@ cd backend && npm install && npm run dev    # http://localhost:4000
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
+> **Recién clonado**: antes de levantar el backend hay que crear `backend/.env` a partir de
+> `backend/.env.example` con las claves reales (no están en git; pídelas al equipo). Sin ese
+> archivo el backend no arranca y el frontend muestra "No se pudo conectar con el servidor".
+
 Instrucciones completas (variables de entorno, migraciones, cuentas de demostración) en
 [`backend/README.md`](backend/README.md) y [`frontend/README.md`](frontend/README.md).
 

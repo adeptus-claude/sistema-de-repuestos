@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { ApiError } from '../lib/apiError.js'
 import { requiereAuth, requiereAdmin } from '../middleware/auth.js'
+import { SIN_CALIFICACIONES, reputacionDe } from '../lib/calificaciones.js'
 
 export const adminRouter = Router()
 
@@ -19,12 +20,14 @@ adminRouter.get('/tecnicos', async (req, res, next) => {
       include: { zona: true, usuario: { select: { correo: true, estado: true, rol: true } } },
       orderBy: { nombreCorto: 'asc' },
     })
+    const reputacion = await reputacionDe(tecnicos.map((t) => t.id))
     res.json({
       ok: true,
       tecnicos: tecnicos.map((t) => ({
         ...t,
         correo: t.usuario.correo,
         estado: t.usuario.estado,
+        reputacion: reputacion.get(t.id) || SIN_CALIFICACIONES,
       })),
     })
   } catch (err) {
@@ -158,6 +161,42 @@ adminRouter.get('/operaciones', async (req, res, next) => {
       orderBy: { fecha: 'desc' },
     })
     res.json({ ok: true, operaciones })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// --- Calificaciones ---------------------------------------------------------
+// El admin ve todas, incluido el texto de los comentarios ocultos, y puede
+// ocultar o volver a mostrar un comentario. No puede editar ni borrar
+// calificaciones, y las estrellas siempre cuentan en la reputación.
+
+adminRouter.get('/calificaciones', async (req, res, next) => {
+  try {
+    const calificaciones = await prisma.calificacion.findMany({
+      include: {
+        autor: { select: { id: true, nombreCorto: true, taller: true } },
+        calificado: { select: { id: true, nombreCorto: true, taller: true } },
+        operacion: { select: { skuNombre: true } },
+      },
+      orderBy: { creadaEn: 'desc' },
+    })
+    res.json({ ok: true, calificaciones })
+  } catch (err) {
+    next(err)
+  }
+})
+
+adminRouter.patch('/calificaciones/:id/comentario', async (req, res, next) => {
+  try {
+    const actual = await prisma.calificacion.findUnique({ where: { id: req.params.id } })
+    if (!actual) throw new ApiError(404, 'Calificación no encontrada.')
+    if (!actual.comentario) throw new ApiError(409, 'Esta calificación no tiene comentario.')
+    const calificacion = await prisma.calificacion.update({
+      where: { id: actual.id },
+      data: { comentarioOculto: !actual.comentarioOculto },
+    })
+    res.json({ ok: true, calificacion })
   } catch (err) {
     next(err)
   }

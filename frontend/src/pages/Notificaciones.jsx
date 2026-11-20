@@ -12,6 +12,7 @@ const ICONO = {
   solicitud_cancelada: { i: 'undo', tono: 'error' },
   coordinacion_actualizada: { i: 'local_shipping', tono: 'info' },
   operacion_finalizada: { i: 'task_alt', tono: 'exito' },
+  calificacion_recibida: { i: 'star', tono: 'aviso' },
 }
 
 const FONDO = {

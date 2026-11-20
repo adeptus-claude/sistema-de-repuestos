@@ -12,6 +12,7 @@ import {
   Icon,
   Input,
   PageHeader,
+  Reputacion,
   Select,
 } from '../components/ui'
 import { bs, distanciaKm, distanciaTexto } from '../lib/format'
@@ -217,6 +218,7 @@ export default function MapaTecnicos() {
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
                         {p.nombreCorto}
                       </p>
+                      <Reputacion reputacion={p.reputacion} />
                       <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
                         {p.direccion}
                       </p>
@@ -265,6 +267,7 @@ export default function MapaTecnicos() {
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
                       {activo.nombreCorto}
                     </p>
+                    <Reputacion reputacion={activo.reputacion} className="mt-space-xs" />
                   </div>
                   <Button variant="ghost" icon="close" onClick={() => setSeleccionado(null)} />
                 </div>
@@ -384,6 +387,7 @@ export default function MapaTecnicos() {
                       <span className="block font-body-sm text-body-sm text-on-surface-variant truncate">
                         {zonaPorId(p.zonaId)?.nombre}
                       </span>
+                      {!p.esPropio && <Reputacion reputacion={p.reputacion} className="mt-0.5" />}
                       <span className="block font-label-sm text-label-sm text-outline tnum mt-0.5">
                         {distanciaTexto(p.km)} · {p.unidades} unidad
                         {p.unidades === 1 ? '' : 'es'} disponible{p.unidades === 1 ? '' : 's'}

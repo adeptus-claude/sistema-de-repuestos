@@ -1,12 +1,22 @@
 import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
-import { Badge, Button, EmptyState, PageHeader, Table, Td, Tr } from '../../components/ui'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  PageHeader,
+  Reputacion,
+  Table,
+  Td,
+  Tr,
+} from '../../components/ui'
 
 const COLUMNAS = [
   { label: 'Técnico' },
   { label: 'Correo' },
   { label: 'Taller' },
   { label: 'Zona' },
+  { label: 'Reputación' },
   { label: 'Estado' },
   { label: '', key: 'acciones' },
 ]
@@ -38,6 +48,9 @@ export default function AdminTecnicos() {
               <Td>{t.correo}</Td>
               <Td>{t.taller}</Td>
               <Td>{zonaPorId(t.zonaId)?.nombre || '—'}</Td>
+              <Td>
+                <Reputacion reputacion={t.reputacion} />
+              </Td>
               <Td>
                 <Badge tono={t.estado === 'activo' ? 'exito' : 'error'}>
                   {t.estado === 'activo' ? 'Activo' : 'Suspendido'}

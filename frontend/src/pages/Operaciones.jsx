@@ -159,6 +159,10 @@ export default function Operaciones() {
                   <Td>
                     <span className="flex flex-col items-start gap-1">
                       <Badge tono={tonoEstado(o.estado)}>{ETIQUETA_OPERACION[o.estado]}</Badge>
+                      {o.estado === 'finalizada' &&
+                        !o.calificaciones?.some((c) => c.autorId === usuarioId) && (
+                          <Badge tono="aviso">Por calificar</Badge>
+                        )}
                       <span className="font-label-sm text-label-sm text-outline">
                         {ETIQUETA_ENTREGA[o.modalidadEntrega]}
                       </span>

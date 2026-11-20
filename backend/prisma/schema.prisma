@@ -188,6 +188,9 @@ model Notificacion {
   refOperacionId String?
   fecha          DateTime @default(now())
   leida          Boolean  @default(false)
+
+  // El historial se pagina por técnico, de la más reciente a la más antigua.
+  @@index([tecnicoId, fecha])
 }
 
 // Cada participante de una operación finalizada califica una vez al otro

@@ -160,6 +160,28 @@ formas de bajarlo:
 - Al desplegar, poner el backend **en la misma región que la base**: así cada consulta
   tarda ~1 ms y las acciones bajan a fracciones de segundo.
 
+## Notificaciones paginadas
+
+`GET /api/notificaciones` ya no devuelve todo el historial:
+
+| Parámetro | Qué hace |
+|---|---|
+| *(ninguno)* | Las 20 más recientes. |
+| `antes=<cursor>` | Las 20 anteriores a ese cursor (botón "Cargar más"). |
+| `despues=<cursor>` | Solo las posteriores (la revisión cada 30 s del frontend; normalmente 0 o 1). |
+| `soloNoLeidas=1` | Filtra las no leídas (pestaña "Sin leer"). |
+| `limite=N` | Tamaño de página, de 1 a 50. |
+
+La respuesta trae `notificaciones`, `noLeidas` (contado en la base, no en la página),
+`hayMas` y `siguiente` (el cursor para pedir la página que sigue).
+
+- **El cursor es `fecha_id` de una notificación, no un número de página.** Los avisos nuevos
+  entran arriba: con páginas numeradas se correría todo y aparecerían repetidos o saltos.
+  El `id` desempata avisos con la misma fecha exacta.
+- `PATCH /:id/leida` y `PATCH /leer-todas` devuelven el `noLeidas` actualizado, así el
+  frontend no vuelve a descargar la lista.
+- La tabla tiene un índice `(tecnicoId, fecha)` para estas consultas.
+
 ## Calificaciones y reputación
 
 Después de una operación **finalizada**, cada participante califica una vez al otro: el

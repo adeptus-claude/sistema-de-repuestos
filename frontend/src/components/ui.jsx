@@ -72,38 +72,59 @@ export function Button({
   children,
   className = '',
   type = 'button',
+  cargando = false,
   ...rest
 }) {
   const soloIcono = Boolean(icon) && (children === undefined || children === null || children === false)
-  const clases = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 ${soloIcono ? 'w-9 px-0' : 'px-4'} rounded-md font-label-md text-label-md transition-[background-color,border-color,color,box-shadow] duration-150 outline-none disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
+  // `cargando`: para esperas cortas y locales (p. ej. "Cargar más"), donde el
+  // panel de carga de pantalla completa sería excesivo.
+  const deshabilitado = Boolean(rest.disabled) || cargando
+  const clases = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 ${soloIcono ? 'w-9 px-0' : 'px-4'} rounded-md font-label-md text-label-md transition-[background-color,border-color,color,box-shadow] duration-150 outline-none disabled:pointer-events-none ${cargando ? 'disabled:opacity-80 cursor-wait' : 'disabled:opacity-50'} focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
   // Un botón de solo ícono necesita nombre accesible: se toma de `title`.
   const etiqueta = rest['aria-label'] || (soloIcono ? rest.title : undefined)
+  const quieto = sinMovimiento()
+  const contenidoIcono = cargando ? (
+    <span
+      className={`w-4 h-4 rounded-full border-2 border-current border-t-transparent ${quieto ? '' : 'animate-spin'}`}
+      aria-hidden="true"
+    />
+  ) : (
+    icon && <Icon name={icon} size={18} />
+  )
 
-  if (sinMovimiento()) {
+  if (quieto) {
     return (
-      <button type={type} className={clases} aria-label={etiqueta} {...rest}>
-        {icon && <Icon name={icon} size={18} />}
+      <button
+        type={type}
+        className={clases}
+        aria-label={etiqueta}
+        aria-busy={cargando || undefined}
+        {...rest}
+        disabled={deshabilitado}
+      >
+        {contenidoIcono}
         {children}
       </button>
     )
   }
-  const activo = !rest.disabled
   return (
     <motion.button
       type={type}
       className={clases}
       aria-label={etiqueta}
+      aria-busy={cargando || undefined}
       variants={ANIM_BOTON}
       initial={false}
       animate="reposo"
-      whileHover={activo ? 'hover' : undefined}
-      whileTap={activo ? 'tap' : undefined}
+      whileHover={deshabilitado ? undefined : 'hover'}
+      whileTap={deshabilitado ? undefined : 'tap'}
       transition={RESORTE}
       {...rest}
+      disabled={deshabilitado}
     >
-      {icon && (
+      {(icon || cargando) && (
         <motion.span className="flex" variants={ANIM_ICONO} transition={RESORTE}>
-          <Icon name={icon} size={18} />
+          {contenidoIcono}
         </motion.span>
       )}
       {children}

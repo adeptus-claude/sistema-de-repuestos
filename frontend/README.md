@@ -101,6 +101,21 @@ administración; con rol `tecnico`, la app del técnico.
 - **Las fotos se optimizan en el navegador antes de subirse** (`lib/imagen.js`: lado mayor de
   1600 px, JPEG al 82 %). El panel muestra la reducción, por ejemplo "3,2 MB → 250 KB".
 
+### Notificaciones
+
+- **Se cargan por páginas de 20**, con el botón "Cargar más", y no todo el historial. La
+  revisión cada 30 s solo pide los avisos nuevos. El contador de la campana viene del
+  servidor.
+- Las pestañas "Todas" y "Sin leer" paginan cada una en el servidor. Un aviso marcado como
+  leído dentro de "Sin leer" queda visible, ya como leído, para que la lista no salte.
+- Marcar como leída se ve al instante y se revierte si el servidor falla.
+- **Animaciones:**
+  - La campana se sacude al llegar un aviso y el contador aparece con un rebote.
+  - El menú de la campana se despliega con animación.
+  - Los avisos entran en cascada y los no leídos tienen una franja y un punto que late.
+  - El indicador de pestaña se desliza entre "Todas" y "Sin leer".
+- El administrador ya no consulta notificaciones (antes recibía un 403 cada 30 s).
+
 ### Recuperación de contraseña
 
 1. En el login, "¿Olvidaste tu contraseña?" lleva a `/olvide-password`.

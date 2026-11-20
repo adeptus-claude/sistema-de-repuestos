@@ -90,7 +90,15 @@ export function DemoProvider({ children }) {
   const [publicaciones, setPublicaciones] = useState([])
   const [solicitudes, setSolicitudes] = useState([])
   const [operaciones, setOperaciones] = useState([])
+  // Notificaciones: solo las páginas ya cargadas (no todo el historial).
+  // `noLeidas` viene contado por el servidor, no de esta lista parcial.
   const [notificaciones, setNotificaciones] = useState([])
+  const [noLeidas, setNoLeidas] = useState(0)
+  const [notifSiguiente, setNotifSiguiente] = useState(null)
+  const notificacionesRef = useRef([])
+  useEffect(() => {
+    notificacionesRef.current = notificaciones
+  }, [notificaciones])
 
   // Estado exclusivo del panel de administración.
   const [adminTecnicos, setAdminTecnicos] = useState([])
@@ -170,9 +178,51 @@ export function DemoProvider({ children }) {
     if (r.ok) setOperaciones(r.operaciones.map(aplanarOperacion))
   }, [])
 
+  // Primera página (las 20 más recientes). Reemplaza lo cargado.
   const cargarNotificaciones = useCallback(async () => {
     const r = await apiFetch('/notificaciones')
-    if (r.ok) setNotificaciones(r.notificaciones)
+    if (!r.ok) return
+    setNotificaciones(r.notificaciones)
+    setNoLeidas(r.noLeidas)
+    setNotifSiguiente(r.siguiente)
+  }, [])
+
+  // Página siguiente del historial, agregada al final.
+  const cargarMasNotificaciones = useCallback(async () => {
+    if (!notifSiguiente) return { ok: true }
+    const r = await apiFetch(`/notificaciones?antes=${encodeURIComponent(notifSiguiente)}`)
+    if (!r.ok) return r
+    setNotificaciones((lista) => {
+      const ya = new Set(lista.map((n) => n.id))
+      return [...lista, ...r.notificaciones.filter((n) => !ya.has(n.id))]
+    })
+    setNoLeidas(r.noLeidas)
+    setNotifSiguiente(r.siguiente)
+    return { ok: true }
+  }, [notifSiguiente])
+
+  // Revisión periódica: pide solo lo posterior a la más reciente que ya hay
+  // (normalmente 0 o 1 aviso), en vez de volver a bajar todo el historial.
+  const revisarNotificacionesNuevas = useCallback(async () => {
+    const primera = notificacionesRef.current[0]
+    if (!primera) return cargarNotificaciones()
+    const cursor = `${new Date(primera.fecha).toISOString()}_${primera.id}`
+    const r = await apiFetch(`/notificaciones?despues=${encodeURIComponent(cursor)}`)
+    if (!r.ok) return
+    setNoLeidas(r.noLeidas)
+    if (r.notificaciones.length === 0) return
+    setNotificaciones((lista) => {
+      const ya = new Set(lista.map((n) => n.id))
+      return [...r.notificaciones.filter((n) => !ya.has(n.id)), ...lista]
+    })
+  }, [cargarNotificaciones])
+
+  // Para la pestaña "Sin leer", que pagina su propia lista.
+  const pedirNotificaciones = useCallback(({ antes, soloNoLeidas } = {}) => {
+    const q = new URLSearchParams()
+    if (antes) q.set('antes', antes)
+    if (soloNoLeidas) q.set('soloNoLeidas', '1')
+    return apiFetch(`/notificaciones${q.size ? `?${q}` : ''}`)
   }, [])
 
   const cargarTodo = useCallback(
@@ -351,11 +401,13 @@ export function DemoProvider({ children }) {
 
   // Con sesión activa, revisa cada 30s si hay notificaciones nuevas (otro
   // técnico puede generarlas en cualquier momento, sin que recarguemos la página).
+  // El admin no tiene notificaciones (antes recibía un 403 cada 30 s).
+  const esTecnico = Boolean(usuarioId) && usuario?.rol !== 'admin'
   useEffect(() => {
-    if (!usuarioId) return
-    const id = setInterval(cargarNotificaciones, 30000)
+    if (!esTecnico) return
+    const id = setInterval(revisarNotificacionesNuevas, 30000)
     return () => clearInterval(id)
-  }, [usuarioId, cargarNotificaciones])
+  }, [esTecnico, revisarNotificacionesNuevas])
 
   const tecnicoPorId = useCallback((id) => tecnicos.find((t) => t.id === id), [tecnicos])
   const zonaPorId = useCallback((id) => zonas.find((z) => z.id === id), [zonas])
@@ -461,6 +513,8 @@ export function DemoProvider({ children }) {
     setSolicitudes([])
     setOperaciones([])
     setNotificaciones([])
+    setNoLeidas(0)
+    setNotifSiguiente(null)
     setAdminTecnicos([])
     setAdminPublicaciones([])
     setAdminSolicitudes([])
@@ -691,20 +745,39 @@ export function DemoProvider({ children }) {
 
   // --- Notificaciones -------------------------------------------------------
   const misNotificaciones = notificaciones
-  const noLeidas = misNotificaciones.filter((n) => !n.leida).length
 
+  // Se marca en pantalla al instante y el servidor confirma después (con el
+  // contador real). Si falla, se revierte. No vuelve a descargar la lista.
   const marcarLeida = useCallback(
     async (id, leida = true) => {
+      const cambiar = (valor) =>
+        setNotificaciones((lista) => lista.map((n) => (n.id === id ? { ...n, leida: valor } : n)))
+      cambiar(leida)
       const r = await apiFetch(`/notificaciones/${id}/leida`, { method: 'PATCH', body: { leida } })
-      if (r.ok) await cargarNotificaciones()
+      if (!r.ok) {
+        cambiar(!leida)
+        aviso(r.error, 'error')
+        return r
+      }
+      setNoLeidas(r.noLeidas)
+      return r
     },
-    [cargarNotificaciones],
+    [aviso],
   )
 
   const marcarTodasLeidas = useCallback(async () => {
+    const antes = notificacionesRef.current
+    const contadorAntes = noLeidas
+    setNotificaciones((lista) => lista.map((n) => ({ ...n, leida: true })))
+    setNoLeidas(0)
     const r = await apiFetch('/notificaciones/leer-todas', { method: 'PATCH' })
-    if (r.ok) await cargarNotificaciones()
-  }, [cargarNotificaciones])
+    if (!r.ok) {
+      setNotificaciones(antes)
+      setNoLeidas(contadorAntes)
+      aviso(r.error, 'error')
+    }
+    return r
+  }, [noLeidas, aviso])
 
   const value = {
     // catálogos
@@ -747,6 +820,9 @@ export function DemoProvider({ children }) {
     cargarCalificacionesTecnico,
     marcarLeida,
     marcarTodasLeidas,
+    cargarMasNotificaciones,
+    pedirNotificaciones,
+    hayMasNotificaciones: Boolean(notifSiguiente),
     reiniciarDemo,
     aviso,
     // panel de administración

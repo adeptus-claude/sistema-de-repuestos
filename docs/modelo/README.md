@@ -65,6 +65,16 @@ Así se pasó de 15 a **18 llaves foráneas**.
 ### 2. Exportar el DDL
 **Export → PostgreSQL**. Guarda el archivo como `docs/modelo/esquema-export.sql`.
 
+Antes de ejecutarlo, revisa que las dos relaciones 1:1 tengan la llave foránea en la tabla
+correcta. Tienen que verse así:
+```sql
+ALTER TABLE "Tecnico" ADD FOREIGN KEY ("usuarioId") REFERENCES "Usuario" ("id") ...
+ALTER TABLE "Operacion" ADD FOREIGN KEY ("solicitudId") REFERENCES "Solicitud" ("id") ...
+```
+Si salen al revés (`"Usuario" ... REFERENCES "Tecnico"`), el modelo obligaría a que todo
+usuario sea técnico y toda solicitud tenga una operación. En una relación `-`, dbdiagram
+pone la llave foránea en la tabla de la derecha.
+
 ### 3. Ejecutar en Neon, en una base aparte
 
 > ⚠️ **No lo ejecutes en la base `neondb`.** Esa es la de la app: ya tiene estas tablas con

@@ -207,7 +207,9 @@ Table Calificacion {
 // Obligatorias: no se puede borrar el padre si tiene hijos (restrict).
 // Opcionales (las 3 nuevas): si se borra el padre, la referencia queda en null.
 
-Ref: Tecnico.usuarioId - Usuario.id [delete: restrict, update: cascade]          // 1:1
+// En las 1:1 (-) dbdiagram pone la llave foránea en la tabla de la DERECHA:
+// por eso aquí va primero la tabla referenciada.
+Ref: Usuario.id - Tecnico.usuarioId [delete: restrict, update: cascade]          // 1:1
 Ref: Tecnico.zonaId > Zona.id [delete: restrict, update: cascade]
 
 Ref: Publicacion.tecnicoId > Tecnico.id [delete: restrict, update: cascade]
@@ -217,7 +219,7 @@ Ref: Solicitud.publicacionId > Publicacion.id [delete: restrict, update: cascade
 Ref: Solicitud.compradorId > Tecnico.id [delete: restrict, update: cascade]
 Ref: Solicitud.vendedorId > Tecnico.id [delete: restrict, update: cascade]
 
-Ref: Operacion.solicitudId - Solicitud.id [delete: restrict, update: cascade]    // 1:1
+Ref: Solicitud.id - Operacion.solicitudId [delete: restrict, update: cascade]    // 1:1
 Ref: Operacion.publicacionId > Publicacion.id [delete: restrict, update: cascade]
 Ref: Operacion.compradorId > Tecnico.id [delete: restrict, update: cascade]
 Ref: Operacion.vendedorId > Tecnico.id [delete: restrict, update: cascade]

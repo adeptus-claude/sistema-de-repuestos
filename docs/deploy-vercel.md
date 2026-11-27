@@ -25,6 +25,21 @@ igual que en desarrollo.
 > `backend/src/server.js` que se usa en local, con su `app.listen`. No hay que
 > adaptar nada a serverless.
 
+Detalles del backend que importan en Vercel:
+
+- **El cliente de Prisma se regenera en cada despliegue** gracias al
+  `postinstall: prisma generate` de `backend/package.json`. No hay que quitarlo:
+  si el despliegue usara un cliente viejo, fallaría con cualquier cambio del
+  esquema (por ejemplo, el listado de operaciones desde que `estado` es un enum).
+- **Peticiones de hasta 4,5 MB.** Por eso las fotos tienen un máximo de 4 MB
+  (`MAX_IMAGEN_MB` en `backend/src/lib/upload.js`). El navegador las comprime antes
+  a ~250 KB, así que en la práctica no se llega.
+- **La sesión se guarda en memoria 15 s** (`middleware/auth.js`). Vercel puede
+  tener varias instancias del backend, cada una con su propia memoria. Al
+  suspender una cuenta desde el admin, el cambio se aplica al instante en la
+  instancia que atendió esa acción y en **hasta 15 s** en las demás. Es un
+  intercambio aceptado para no consultar la base en cada petición.
+
 `services` es una función en **beta** de Vercel. Cuando un repositorio tiene
 varias aplicaciones, la CLI las detecta y entonces las claves de build
 (`buildCommand`, `outputDirectory`, `functions`, `framework`…) **tienen que ir
@@ -43,9 +58,18 @@ solo: `backend/src/lib/verificarEnv.js` corta el proceso y la API devuelve
 - **`JWT_SECRET`**: generado aparte, distinto al de desarrollo:
   `openssl rand -base64 48`
 
-> `DATABASE_URL` debe ser la cadena **con pooler** (`-pooler` y
-> `?sslmode=require&pgbouncer=true`) y `DIRECT_URL` la directa. Sin el pooler se
-> agota el límite de conexiones de Neon.
+> `DATABASE_URL` debe ser la cadena **con pooler**: el host lleva `-pooler`
+> (`ep-xxxx-pooler.<región>.aws.neon.tech`). Sin el pooler se agota el límite de
+> conexiones de Neon. `DIRECT_URL` es la directa (sin `-pooler`), solo para
+> migraciones.
+>
+> ⚠️ **Sin `&pgbouncer=true` al final.** Son dos cosas distintas: el pooler (el
+> host `-pooler`) sí hace falta; el parámetro `pgbouncer=true` no. Ese parámetro
+> obliga a Prisma a hacer varios viajes de red extra por consulta (~1000 ms en
+> vez de ~180 ms). El pooler de Neon ya soporta prepared statements. La cadena
+> queda así:
+> `postgresql://usuario:clave@ep-xxxx-pooler.<región>.aws.neon.tech/neondb?sslmode=require`
+> (ver "Rendimiento" en `backend/README.md`).
 
 Se cargan en **Settings → Environment Variables** del proyecto, para
 *Production*, *Preview* y *Development*. Nunca van al repositorio.
@@ -146,7 +170,9 @@ Debe responder `{"ok":true,"zonas":5}`.
 |---|---|
 | `The top-level properties ... cannot be used with services` | Claves de build fuera de `services` en `vercel.json`. |
 | `FUNCTION_INVOCATION_FAILED` en `/api` | Falta alguna variable de entorno. Verlo con `npx vercel logs <url>`. |
-| `Too many connections` en Neon | `DATABASE_URL` sin `pgbouncer=true`. |
+| `Too many connections` en Neon | `DATABASE_URL` apunta al host directo: debe ser el host con `-pooler`. |
+| La API funciona pero cada acción tarda varios segundos | `DATABASE_URL` tiene `&pgbouncer=true`: quitarlo. |
+| Error al publicar con una foto grande (`FUNCTION_PAYLOAD_TOO_LARGE` o "Respuesta inválida del servidor") | Vercel no acepta peticiones de más de 4,5 MB. El navegador comprime la foto y la app rechaza las de más de 4 MB con un mensaje claro; si aparece, la compresión falló en ese navegador. |
 | La URL pide iniciar sesión en Vercel | Deployment Protection activa. |
 | El dominio queda en "Invalid Configuration" | Proxy de Cloudflare activo antes de emitir el certificado. |
 | Vercel no encuentra el repositorio | Falta permiso de admin: ver opción B. |

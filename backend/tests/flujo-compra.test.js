@@ -36,6 +36,17 @@ describe('Flujo de compra completo', () => {
     expect(r.status).toBe(400)
   })
 
+  it('una foto de más de 4 MB se rechaza con un mensaje claro (límite de Vercel)', async () => {
+    const grande = Buffer.alloc(4 * 1024 * 1024 + 1)
+    const r = await api()
+      .post('/api/publicaciones')
+      .set(conToken(vend.token))
+      .field({ nombre: 'Foto grande', categoriaId: esc.categoriaId, marca: 'Samsung', modelos: '["A10"]', cantidadTotal: '1', precio: '100' })
+      .attach('imagen', grande, { filename: 'grande.png', contentType: 'image/png' })
+    expect(r.status).toBe(400)
+    expect(r.body.error).toMatch(/máximo de 4 MB/)
+  })
+
   it('el vendedor publica un repuesto con foto', async () => {
     const r = await api()
       .post('/api/publicaciones')

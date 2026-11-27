@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { toast } from 'sonner'
 import { MARCAS, MODELOS } from '../data/mockData.js'
 import { apiFetch, guardarToken, obtenerToken } from '../lib/api.js'
-import { optimizarImagen, tamanoLegible } from '../lib/imagen.js'
+import { MAX_IMAGEN_BYTES, optimizarImagen, tamanoLegible } from '../lib/imagen.js'
 import PantallaCarga from '../components/PantallaCarga.jsx'
 
 const DemoContext = createContext(null)
@@ -543,6 +543,15 @@ export function DemoProvider({ children }) {
               ? `${tamanoLegible(opt.antes)} → ${tamanoLegible(opt.despues)}`
               : tamanoLegible(opt.antes),
           )
+          // Si no se pudo reducir (formato raro, navegador sin soporte), no se
+          // intenta subir: el servidor la rechazaría y en Vercel el error ni
+          // siquiera llegaría como mensaje legible.
+          if (imagen.size > MAX_IMAGEN_BYTES) {
+            return {
+              ok: false,
+              error: `La foto pesa ${tamanoLegible(imagen.size)} y el máximo es 4 MB. Prueba con otra foto o tómala con menor resolución.`,
+            }
+          }
           ctl.paso(1)
         }
         const r = await enviar(formDataPublicacion({ ...datos, imagen }), (pct) => {

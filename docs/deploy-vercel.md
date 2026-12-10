@@ -211,6 +211,7 @@ curl -I https://api.adeptusclaude.lat/api/health   # server: Vercel
 | Error al publicar con una foto grande (`FUNCTION_PAYLOAD_TOO_LARGE` o "Respuesta inválida del servidor") | Vercel no acepta peticiones de más de 4,5 MB. El navegador comprime la foto y la app rechaza las de más de 4 MB con un mensaje claro; si aparece, la compresión falló en ese navegador. |
 | La URL pide iniciar sesión en Vercel | Deployment Protection activa. |
 | El dominio queda en "Invalid Configuration" | Proxy de Cloudflare activo antes de emitir el certificado. |
+| El DNS es válido pero HTTPS no abre (`certificate_missing`) | Emitir el certificado: `npx vercel certs issue <dominio> --scope adeptusclaude`. |
 | Vercel no encuentra el repositorio | Falta permiso de admin: ver opción B. |
 | `DEPLOYMENT_BLOCKED` / `TEAM_ACCESS_REQUIRED` al desplegar | El autor del último commit no es miembro del equipo de Vercel. En Hobby solo puede haber un miembro: ver "Registro del 10 de diciembre". |
 
@@ -258,10 +259,11 @@ Lo que se hizo para la tarea #17, con el resultado real de cada paso.
    cambió nada.
 4. **Dominio de la API.** Se agregó `api.adeptusclaude.lat` al proyecto. Vercel
    pide un único registro: `CNAME api → 12f87cf8b5529626.vercel-dns-017.com`,
-   con la nube gris. No pide TXT. Pendiente: que Cristian cree el registro y
-   que Vercel lo marque como válido.
-5. **Pendiente después del DNS:** comprobar
-   `https://api.adeptusclaude.lat/api/health`, avisar a Luis para publicar
-   `www` y revisar en la pestaña *Red* que el catálogo, el mapa y las
+   con la nube gris. No pide TXT. Cristian creó el registro; Vercel validó el
+   DNS pero no emitió el certificado solo (`certificate_missing`), así que se
+   emitió con `npx vercel certs issue api.adeptusclaude.lat --scope
+   adeptusclaude`. Resultado: dominio válido, certificado de Let's Encrypt y
+   `https://api.adeptusclaude.lat/api/health` → `{"ok":true,"zonas":5}`.
+5. **Pendiente:** cuando Luis publique `www`, revisar en la pestaña *Red* que el catálogo, el mapa y las
    solicitudes llamen a `api.adeptusclaude.lat` con respuesta 200.
 

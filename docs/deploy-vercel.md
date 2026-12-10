@@ -259,7 +259,7 @@ Lo que se hizo para la tarea #17, con el resultado real de cada paso.
    cambió nada.
 4. **Dominio de la API.** Se agregó `api.adeptusclaude.lat` al proyecto. Vercel
    pide un único registro: `CNAME api → 12f87cf8b5529626.vercel-dns-017.com`,
-   con la nube gris. No pide TXT. Cristian creó el registro; Vercel validó el
+   con la nube gris. No pide TXT. Luis creó el registro; Vercel validó el
    DNS pero no emitió el certificado solo (`certificate_missing`), así que se
    emitió con `npx vercel certs issue api.adeptusclaude.lat --scope
    adeptusclaude`. Resultado: dominio válido, certificado de Let's Encrypt y

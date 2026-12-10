@@ -1,0 +1,52 @@
+  table_name  
+--------------
+ Calificacion
+ Categoria
+ Notificacion
+ Operacion
+ Publicacion
+ Solicitud
+ Tecnico
+ Usuario
+ Zona
+(9 rows)
+
+    tabla     |     columna     | referencia_a | al_borrar | cardinalidad 
+--------------+-----------------+--------------+-----------+--------------
+ Calificacion | autorId         | Tecnico      | RESTRICT  | N:1
+ Calificacion | calificadoId    | Tecnico      | RESTRICT  | N:1
+ Calificacion | operacionId     | Operacion    | RESTRICT  | N:1
+ Notificacion | refOperacionId  | Operacion    | SET NULL  | N:1
+ Notificacion | refSolicitudId  | Solicitud    | SET NULL  | N:1
+ Notificacion | tecnicoId       | Tecnico      | RESTRICT  | N:1
+ Operacion    | compradorId     | Tecnico      | RESTRICT  | N:1
+ Operacion    | confirmadaPorId | Tecnico      | SET NULL  | N:1
+ Operacion    | publicacionId   | Publicacion  | RESTRICT  | N:1
+ Operacion    | solicitudId     | Solicitud    | RESTRICT  | 1:1
+ Operacion    | vendedorId      | Tecnico      | RESTRICT  | N:1
+ Publicacion  | categoriaId     | Categoria    | RESTRICT  | N:1
+ Publicacion  | tecnicoId       | Tecnico      | RESTRICT  | N:1
+ Solicitud    | compradorId     | Tecnico      | RESTRICT  | N:1
+ Solicitud    | publicacionId   | Publicacion  | RESTRICT  | N:1
+ Solicitud    | vendedorId      | Tecnico      | RESTRICT  | N:1
+ Tecnico      | usuarioId       | Usuario      | RESTRICT  | 1:1
+ Tecnico      | zonaId          | Zona         | RESTRICT  | N:1
+(18 rows)
+
+       enum        |                         valores                          
+-------------------+----------------------------------------------------------
+ EstadoEntrega     | pendiente_entrega, en_proceso, finalizada, no_concretada
+ EstadoOperacion   | finalizada, no_concretada
+ EstadoPublicacion | activa, inactiva
+ EstadoSolicitud   | pendiente, aceptada, rechazada, cancelada
+ EstadoUsuario     | activo, suspendido
+ ModalidadEntrega  | presencial, envio
+ Rol               | tecnico, admin
+(7 rows)
+
+          restriccion          |                      regla                      
+-------------------------------+-------------------------------------------------
+ Calificacion_estrellas_rango  | CHECK (((estrellas >= 1) AND (estrellas <= 5)))
+ Calificacion_no_autocalificar | CHECK (("autorId" <> "calificadoId"))
+(2 rows)
+

@@ -6,6 +6,10 @@ const LADO_MAXIMO = 1600
 const CALIDAD = 0.82
 const YA_LIVIANA = 400 * 1024
 
+// Igual que MAX_IMAGEN_MB del backend (backend/src/lib/upload.js): Vercel no
+// acepta peticiones de más de 4,5 MB.
+export const MAX_IMAGEN_BYTES = 4 * 1024 * 1024
+
 async function decodificar(archivo) {
   // createImageBitmap respeta la orientación EXIF (fotos "de costado").
   if ('createImageBitmap' in window) {

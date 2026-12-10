@@ -7,6 +7,9 @@ import { requiereAuth } from '../middleware/auth.js'
 
 export const authRouter = Router()
 
+const ERROR_ADMIN_SIN_RECUPERACION =
+  'La contraseña del administrador no se puede recuperar desde aquí.'
+
 function sinPassword(usuario) {
   const { passwordHash, resetToken, resetTokenExp, ...resto } = usuario
   return resto
@@ -144,6 +147,11 @@ authRouter.post('/olvide-password', async (req, res, next) => {
     if (!usuario) {
       return res.status(404).json({ ok: false, error: 'No existe una cuenta con ese correo.' })
     }
+    // En modo demo el enlace se muestra en pantalla: si el admin pudiera usarlo,
+    // cualquiera que sepa su correo tomaría el control del sistema.
+    if (usuario.rol === 'admin') {
+      return res.status(403).json({ ok: false, error: ERROR_ADMIN_SIN_RECUPERACION })
+    }
 
     const token = crypto.randomBytes(32).toString('hex')
     const resetTokenExp = new Date(Date.now() + 60 * 60 * 1000)
@@ -176,6 +184,9 @@ authRouter.post('/restablecer-password', async (req, res, next) => {
       return res
         .status(400)
         .json({ ok: false, error: 'El enlace no es válido o ya expiró. Solicita uno nuevo.' })
+    }
+    if (usuario.rol === 'admin') {
+      return res.status(403).json({ ok: false, error: ERROR_ADMIN_SIN_RECUPERACION })
     }
     if (usuario.estado !== 'activo') {
       return res

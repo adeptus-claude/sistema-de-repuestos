@@ -38,7 +38,8 @@ npm run preview   # sirve el build
 
 ## Cuentas de demostración
 
-Contraseña para todas: `demo1234` (cuentas reales, creadas por el seed del backend).
+Contraseña de los técnicos: `demo1234` (cuentas reales, creadas por el seed del backend). La
+del administrador no se publica: pídela a quien administra el proyecto.
 
 | Correo | Papel en el demo |
 |---|---|

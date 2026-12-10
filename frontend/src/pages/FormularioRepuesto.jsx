@@ -382,7 +382,7 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                         : 'Arrastra una imagen aquí o haz clic para seleccionarla desde tu equipo.'}
                   </p>
                   <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">
-                    JPG, PNG o WEBP · máx. 5 MB
+                    JPG, PNG o WEBP · se optimiza al subir
                   </span>
                   <input
                     type="file"

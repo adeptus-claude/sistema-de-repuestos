@@ -10,11 +10,17 @@ cloudinary.config({
 
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
 
+// 4 MB y no más: en Vercel una petición no puede superar 4,5 MB (y la foto va
+// junto con el resto del formulario). Por encima de eso Vercel la corta antes
+// de llegar aquí, con un error que el usuario no entiende. El navegador ya la
+// comprime a ~250 KB (frontend/src/lib/imagen.js); este tope es el respaldo.
+export const MAX_IMAGEN_MB = 4
+
 // En memoria, no en disco: el archivo se sube a Cloudinary y no queda
 // rastro en el servidor, así que sobrevive a cualquier redeploy.
 const subirImagen = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: MAX_IMAGEN_MB * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!TIPOS_PERMITIDOS.includes(file.mimetype)) {
       return cb(new Error('Solo se permiten imágenes JPG, PNG o WEBP.'))
@@ -27,6 +33,9 @@ const subirImagen = multer({
 // un ApiError 400 legible, en vez de dejar que caiga al manejador 500 genérico.
 export function conImagen(req, res, next) {
   subirImagen(req, res, (err) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') {
+      return next(new ApiError(400, `La foto supera el máximo de ${MAX_IMAGEN_MB} MB. Elige una más liviana.`))
+    }
     if (err) return next(new ApiError(400, err.message || 'No se pudo procesar la imagen.'))
     next()
   })

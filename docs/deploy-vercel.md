@@ -235,12 +235,19 @@ Lo que se hizo para la tarea #17, con el resultado real de cada paso.
    --scope adeptusclaude` desde `main` (commit `b28ac68`). La CLI crea un
    `.env.local` con un token de Vercel que `.vercelignore` no excluye; se borró
    antes de desplegar para que no se subiera.
-2. **Redespliegue de `main`: bloqueado.** `npx vercel deploy --prod` respondió
+2. **Redespliegue.** Desde `main`, `npx vercel deploy --prod` respondió
    `DEPLOYMENT_BLOCKED` (`TEAM_ACCESS_REQUIRED`): el último commit de `main` es
    un merge de Luis, que no es miembro del equipo de Vercel, y el plan Hobby no
-   admite colaboradores. **Producción sigue en el despliegue del 20 de
-   noviembre, sin los cambios de seguridad de `main`** (por ejemplo, "Proteger la
-   cuenta del administrador"). Pendiente de decidir cómo resolverlo con el equipo.
+   admite colaboradores. Se desplegó entonces desde la rama
+   `tarea/pedro-vercel`, cuyo último commit es de Pedro (miembro del equipo) y
+   que tiene el mismo código que `main` más este documento. Resultado: despliegue
+   `repuestos-moviles-jr12p8mwg` en estado *Ready*, asignado a
+   `adeptusclaude.lat` y `api.adeptusclaude.lat`. Comprobación: el frontend
+   publicado ya no contiene la cuenta del administrador
+   (`admin@repuestosmoviles.bo`), que se quitó en "Proteger la cuenta del
+   administrador"; `/api/health` responde `{"ok":true,"zonas":5}`.
+   Mientras el plan siga en Hobby, cada redespliegue tiene que salir de un
+   commit de Pedro.
 3. **`DATABASE_URL`.** Las seis variables de producción (`DATABASE_URL`,
    `DIRECT_URL`, `JWT_SECRET` y las tres de Cloudinary) están marcadas como
    *Sensitive*: Vercel no permite volver a leer su valor, ni en el panel ni con

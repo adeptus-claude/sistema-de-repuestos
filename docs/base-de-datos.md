@@ -1,7 +1,8 @@
 # Base de datos: modelo, verificación y API
 
-Tarea #16 (Backend y DBA). **La cubrió Pedro Chucamani** porque Nicolás Uchani no
-pudo realizarla. Aquí queda lo que se hizo, lo que salió y lo que falta.
+Tarea #16 (Backend y DBA). Pedro Chucamani hizo el diagrama, el
+SQL, el ensayo local y las primeras pruebas de la API. Luis Zurita hizo la
+ejecución y la verificación en Neon, y el inicio de sesión con token.
 
 ## Resumen
 
@@ -9,11 +10,11 @@ pudo realizarla. Aquí queda lo que se hizo, lo que salió y lo que falta.
 |---|---|---|
 | A. Diagrama en dbdiagram.io | Hecho | `evidencias/base-datos/01-diagrama-dbdiagram.jpg` |
 | A. SQL del modelo (DDL) | Hecho | `evidencias/base-datos/02-esquema-exportado.sql` |
-| B. Ejecutar en Neon (`modelado_*`) | **Pendiente**: falta acceso al proyecto de Neon | — |
+| B. Ejecutar en Neon (`modelado_dbdiagram`) | Hecho: 9 / 18 / 7 / 2 | sección 4.2 del informe |
 | B. Ensayo previo en PostgreSQL 17 local | Hecho: 9 / 18 / 7 / 2 | `evidencias/base-datos/03-verificacion-ensayo-local.txt` |
-| C. La base rechaza datos inválidos | Hecho en el ensayo local | ver abajo |
+| C. La base rechaza datos inválidos | Hecho en el ensayo local y en Neon | ver abajo |
 | D. API: salud y ruta protegida | Hecho | ver abajo |
-| D. API: inicio de sesión con token | **Pendiente**: lo hace una persona en Postman | — |
+| D. API: inicio de sesión con token | Hecho | ver abajo |
 
 ## A. Del DBML al diagrama y al SQL
 
@@ -41,10 +42,9 @@ guía:
 | 3. Enumerados | 7 | 7 | Los tipos con valores fijos, como los estados |
 | 4. Reglas CHECK | 2 | 2 | Las reglas de las calificaciones |
 
-**Falta repetirlo en Neon**, que es lo que pide la consigna: crear la base
-`modelado_nicolas` en el proyecto `repuestos-moviles`, ejecutar el SQL y la
-verificación, y tomar las capturas. Nunca en `neondb`, que es la base real de la
-aplicación.
+En Neon se usó la base `modelado_dbdiagram`, separada de `neondb`, que es la base
+real de la aplicación. La verificación se repitió el 10/12/2026 con el mismo
+resultado: 9 / 18 / 7 / 2.
 
 ## C. La base se defiende
 
@@ -63,19 +63,20 @@ La primera la rechaza la llave foránea: no se puede publicar a nombre de un
 técnico que no existe. La segunda la rechaza la regla CHECK: las estrellas van de
 1 a 5.
 
+En Neon (10/12/2026) se repitieron las dos, más una calificación de alguien a sí
+mismo. La base rechazó las tres (códigos 23503, 23514 y 23514) y no guardó nada.
+
 ## D. La API responde
 
 | Petición | Esperado | Obtenido |
 |---|---|---|
 | `GET https://adeptusclaude.lat/api/health` | 200, `"ok": true` | 200, `{"ok":true,"zonas":5}` |
 | `GET https://adeptusclaude.lat/api/publicaciones` sin token | 401 | 401, `{"ok":false,"error":"Token no proporcionado."}` |
-| `POST https://adeptusclaude.lat/api/auth/login` | 200 con token | **Pendiente** (Postman) |
-| `GET https://adeptusclaude.lat/api/publicaciones` con token | 200 | **Pendiente** (Postman) |
+| `POST https://adeptusclaude.lat/api/auth/login` | 200 con token | 200, devuelve el token |
+| `GET https://adeptusclaude.lat/api/publicaciones` con token | 200 | 200, devuelve el catálogo |
 
-Las dos últimas necesitan iniciar sesión con la cuenta demo
-`carlos.mamani@demo.bo`, así que se hacen a mano en Postman: copiar el `token`
-de la respuesta y usarlo en *Authorization → Bearer Token*. En la captura, el
-token va tapado.
+Las dos últimas se probaron por consola el 10/12/2026 contra
+`https://api.adeptusclaude.lat/api`, con la cuenta demo `carlos.mamani@demo.bo`.
 
 ## Las relaciones del modelo, explicadas
 
@@ -106,14 +107,3 @@ lado se corresponde con a lo sumo uno del otro.
   un error, como se vio en la parte C. La otra regla,
   `Calificacion_no_autocalificar`, impide que alguien se califique a sí mismo
   (`"autorId" <> "calificadoId"`).
-
-## Para terminar la tarea
-
-1. Luis da acceso al proyecto de Neon `repuestos-moviles`.
-2. En Neon: crear `modelado_nicolas`, ejecutar `02-esquema-exportado.sql` y
-   `docs/modelo/verificacion.sql`, y luego las dos inserciones de la parte C.
-   Capturas: el *Run* exitoso con la base visible, la pestaña de las 18 llaves y
-   los dos errores.
-3. En Postman: el inicio de sesión y la petición con token, con el token tapado.
-4. Guardar las capturas en `docs/evidencias/base-datos/` y actualizar las filas
-   **Pendiente** de este documento.

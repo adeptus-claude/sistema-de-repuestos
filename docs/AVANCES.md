@@ -58,10 +58,10 @@
 ## ⬜ Pendiente
 
 - [x] Cambiar la clave del administrador
-- [ ] Unir el PR #21 (el #20 ya está unido)
+- [x] Unir los PR #20 y #21
 - [ ] Hacer público el repositorio
-- [ ] Katerine: las 10 pruebas del sitio (tarea #18)
-- [ ] Nicolás: ejecutar el modelo en su base de Neon (tarea #16)
+- [ ] Katerine: las 12 pruebas del sitio y la API (tarea #18)
+- [x] Modelo verificado en Neon y pruebas de la base (tarea #16, Pedro y Luis)
 - [ ] Cada integrante lee el PDF y estudia su tema de teoría
 - [ ] Un solo integrante sube a Moodle `Grupo_3_RepuestoTech_UT5_UT6.pdf` y `Grupo_3_RepuestoTech_BD.sql`
 - [ ] Cuestionario respondido (15 minutos)

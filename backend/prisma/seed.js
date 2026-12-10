@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import fs from 'fs'
 import path from 'path'
@@ -369,11 +370,16 @@ async function sembrarAdmin() {
   const correo = 'admin@repuestosmoviles.bo'
   const existente = await prisma.usuario.findUnique({ where: { correo } })
   if (existente) return
-  const passwordHash = await bcrypt.hash(CLAVE_DEMO, 10)
+  // Sin clave conocida: el repositorio es público y el admin controla todo.
+  const clave = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url')
+  const passwordHash = await bcrypt.hash(clave, 10)
   await prisma.usuario.create({
     data: { correo, passwordHash, rol: 'admin', estado: 'activo' },
   })
   console.log(`Administrador creado: ${correo}`)
+  if (!process.env.ADMIN_PASSWORD) {
+    console.log(`Contraseña generada (guárdala, no se vuelve a mostrar): ${clave}`)
+  }
 }
 
 async function main() {

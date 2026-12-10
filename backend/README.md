@@ -49,7 +49,9 @@ npm run dev                  # http://localhost:4000
 
 ### Cuentas de demostración (creadas por el seed)
 
-Contraseña para todas: `demo1234`
+Contraseña de los técnicos: `demo1234`. La del administrador **no está en el repositorio**: el
+seed usa `ADMIN_PASSWORD` o genera una y la muestra una sola vez. Pídela a quien administra el
+proyecto. Tampoco se puede recuperar desde la app.
 
 | Correo | Rol | Taller |
 |---|---|---|

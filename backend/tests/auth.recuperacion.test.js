@@ -65,6 +65,21 @@ describe('Recuperación de contraseña', () => {
     }
   })
 
+  it('el admin no puede recuperar su contraseña, ni con un token ya emitido (403)', async () => {
+    await esc.admin()
+    const correo = esc.correo('admin')
+    const r = await pedirEnlace(correo)
+    expect(r.status).toBe(403)
+    expect(r.body.token).toBeUndefined()
+
+    const token = 'a'.repeat(40) + Date.now()
+    await prisma.usuario.update({
+      where: { correo },
+      data: { resetToken: token, resetTokenExp: new Date(Date.now() + 60_000) },
+    })
+    expect((await restablecer(token, 'nueva12345')).status).toBe(403)
+  })
+
   it('rechaza un token vencido', async () => {
     const token = (await pedirEnlace(tec.correo)).body.token
     await prisma.usuario.update({

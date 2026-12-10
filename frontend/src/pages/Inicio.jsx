@@ -136,7 +136,7 @@ export default function Inicio() {
         />
       </div>
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <Card className="xl:col-span-2" padded={false}>
           <div className="p-space-lg pb-0">
             <CardTitle

@@ -3,12 +3,24 @@
 Guía para publicar RepuestoTech en `adeptusclaude.lat`, con el dominio
 gestionado desde Cloudflare y la aplicación alojada en Vercel.
 
-Estado actual: **ya hay un despliegue funcionando** en
-<https://repuestos-moviles-brown.vercel.app> (proyecto
-`adeptusclaude/repuestos-moviles`). Sirve el frontend; la API responde error
-hasta que se carguen las variables de entorno.
+Estado al 10 de diciembre: producción funcionando en <https://adeptusclaude.lat>
+(proyecto de Vercel `adeptusclaude/repuestos-moviles`, plan Hobby). La API
+responde en `/api/health` con `{"ok":true,"zonas":5}`.
 
-## Cómo queda montado
+## Configuración final
+
+| Dirección | Dónde corre | Qué sirve |
+|---|---|---|
+| `www.adeptusclaude.lat` | Cloudflare Pages (lo publica Luis) | Frontend. Llama a la API en `https://api.adeptusclaude.lat/api`. |
+| `api.adeptusclaude.lat` | Vercel | API (servicio `backend`). Subdominio propio, como pide la guía. |
+| `adeptusclaude.lat` | Vercel | Frontend y API en el mismo origen (montaje original). |
+
+El backend usa `cors()` sin restricciones, así que el frontend de Pages puede
+llamar a `api.adeptusclaude.lat` desde otro origen sin cambios en el código.
+En Pages, el build necesita `VITE_API_URL=https://api.adeptusclaude.lat/api`;
+en Vercel se mantiene `VITE_API_URL=/api` (`frontend/.env`).
+
+## Cómo queda montado en Vercel
 
 Un único proyecto de Vercel con **dos servicios** declarados en `vercel.json`:
 
@@ -80,7 +92,7 @@ Hay dos caminos. El recomendado para la entrega es el primero.
 
 ### A. Conectado a GitHub (deploy automático)
 
-Requiere permiso de **admin** sobre `Luislfzt/sistema-de-repuestos`. Un
+Requiere permiso de **admin** sobre `adeptus-claude/sistema-de-repuestos`. Un
 colaborador con permiso de `push` no puede: Vercel ni siquiera lista el
 repositorio. Lo hace el dueño del repositorio desde
 **Add New → Project → GitHub**.
@@ -103,6 +115,12 @@ sube a propósito: no tiene secretos y Vite lo necesita en el build.
 
 La contra: no hay despliegue automático al hacer push.
 
+> ⚠️ **En el plan Hobby, Vercel revisa quién es el autor del último commit.** Si
+> no es miembro del equipo de Vercel, bloquea el despliegue con
+> `DEPLOYMENT_BLOCKED` / `TEAM_ACCESS_REQUIRED`, aunque quien lo lance desde la
+> CLI sí sea miembro. Hobby no admite colaboradores: el equipo `adeptusclaude`
+> tiene un solo miembro. Ver "Registro del 10 de diciembre".
+
 ## Migraciones
 
 Vercel no las corre. Antes del primer uso, desde una máquina con las
@@ -120,8 +138,15 @@ necesita esas credenciales).
 
 ### 1. En Vercel
 
-**Settings → Domains → Add** → `adeptusclaude.lat` y `www.adeptusclaude.lat`.
-Vercel mostrará los registros DNS que espera.
+**Settings → Domains → Add**, o desde la terminal:
+
+```bash
+npx vercel domains add api.adeptusclaude.lat repuestos-moviles --scope adeptusclaude
+npx vercel domains verify api.adeptusclaude.lat --scope adeptusclaude   # muestra el registro que pide
+```
+
+El dominio raíz ya está verificado para el equipo, así que **no hace falta
+registro TXT**: basta con el CNAME.
 
 ### 2. En Cloudflare
 
@@ -129,10 +154,12 @@ Zona `adeptusclaude.lat` → **DNS → Records**:
 
 | Tipo | Nombre | Contenido | Proxy |
 |---|---|---|---|
-| `A` | `@` | `76.76.21.21` | **DNS only** (nube gris) |
-| `CNAME` | `www` | `cname.vercel-dns.com` | **DNS only** (nube gris) |
+| `CNAME` | `@` | (el que indicó Vercel; Cloudflare lo aplana y se resuelve a `64.29.17.1` y `216.198.79.1`) | **DNS only** (nube gris) |
+| `CNAME` | `api` | `12f87cf8b5529626.vercel-dns-017.com` | **DNS only** (nube gris) |
+| (lo define Luis) | `www` | Cloudflare Pages | — |
 
-Usar los valores exactos que muestre Vercel: pueden cambiar.
+Los valores son los que mostró Vercel el 10 de diciembre. Si se vuelve a
+agregar el dominio, usar los que muestre en ese momento: pueden cambiar.
 
 **El proxy naranja hay que dejarlo desactivado al principio.** Con el proxy
 activo, Cloudflare intercepta la validación del certificado y Vercel se queda en
@@ -160,9 +187,18 @@ npx vercel curl https://repuestos-moviles-brown.vercel.app/api/health
 
 ```bash
 curl https://adeptusclaude.lat/api/health
+curl https://api.adeptusclaude.lat/api/health
 ```
 
-Debe responder `{"ok":true,"zonas":5}`.
+Las dos deben responder `{"ok":true,"zonas":5}`.
+
+Para comprobar el DNS, el servidor y el certificado:
+
+```bash
+dig +short NS adeptusclaude.lat          # isla / jake.ns.cloudflare.com
+dig +short api.adeptusclaude.lat         # debe llegar a Vercel
+curl -I https://api.adeptusclaude.lat/api/health   # server: Vercel
+```
 
 ## Problemas frecuentes
 
@@ -175,7 +211,9 @@ Debe responder `{"ok":true,"zonas":5}`.
 | Error al publicar con una foto grande (`FUNCTION_PAYLOAD_TOO_LARGE` o "Respuesta inválida del servidor") | Vercel no acepta peticiones de más de 4,5 MB. El navegador comprime la foto y la app rechaza las de más de 4 MB con un mensaje claro; si aparece, la compresión falló en ese navegador. |
 | La URL pide iniciar sesión en Vercel | Deployment Protection activa. |
 | El dominio queda en "Invalid Configuration" | Proxy de Cloudflare activo antes de emitir el certificado. |
+| El DNS es válido pero HTTPS no abre (`certificate_missing`) | Emitir el certificado: `npx vercel certs issue <dominio> --scope adeptusclaude`. |
 | Vercel no encuentra el repositorio | Falta permiso de admin: ver opción B. |
+| `DEPLOYMENT_BLOCKED` / `TEAM_ACCESS_REQUIRED` al desplegar | El autor del último commit no es miembro del equipo de Vercel. En Hobby solo puede haber un miembro: ver "Registro del 10 de diciembre". |
 
 ## Lo que este montaje NO cubre
 
@@ -189,3 +227,43 @@ Si se exige evidencia de contenedores o de un servidor administrado por el
 equipo, conviene mirar qué corre en `experto.adeptusclaude.lat`, que es un
 servidor propio, y consultarlo con el docente antes de dar el despliegue por
 terminado.
+
+## Registro del 10 de diciembre
+
+Lo que se hizo para la tarea #17, con el resultado real de cada paso.
+
+1. **Enlace del proyecto.** `npx vercel link --project repuestos-moviles
+   --scope adeptusclaude` desde `main` (commit `b28ac68`). La CLI crea un
+   `.env.local` con un token de Vercel que `.vercelignore` no excluye; se borró
+   antes de desplegar para que no se subiera.
+2. **Redespliegue.** Desde `main`, `npx vercel deploy --prod` respondió
+   `DEPLOYMENT_BLOCKED` (`TEAM_ACCESS_REQUIRED`): el último commit de `main` es
+   un merge de Luis, que no es miembro del equipo de Vercel, y el plan Hobby no
+   admite colaboradores. Se desplegó entonces desde la rama
+   `tarea/pedro-vercel`, cuyo último commit es de Pedro (miembro del equipo) y
+   que tiene el mismo código que `main` más este documento. Resultado: despliegue
+   `repuestos-moviles-jr12p8mwg` en estado *Ready*, asignado a
+   `adeptusclaude.lat` y `api.adeptusclaude.lat`. Comprobación: el frontend
+   publicado ya no contiene la cuenta del administrador
+   (`admin@repuestosmoviles.bo`), que se quitó en "Proteger la cuenta del
+   administrador"; `/api/health` responde `{"ok":true,"zonas":5}`.
+   Mientras el plan siga en Hobby, cada redespliegue tiene que salir de un
+   commit de Pedro.
+3. **`DATABASE_URL`.** Las seis variables de producción (`DATABASE_URL`,
+   `DIRECT_URL`, `JWT_SECRET` y las tres de Cloudinary) están marcadas como
+   *Sensitive*: Vercel no permite volver a leer su valor, ni en el panel ni con
+   la CLI. Por eso se comprobó por el síntoma: con la conexión reutilizada,
+   `/api/health` (que hace un `count` en la base) responde en **~255 ms**,
+   incluido el viaje a São Paulo. Con `&pgbouncer=true` cada consulta tarda
+   cerca de un segundo, así que la cadena actual no lleva ese parámetro. No se
+   cambió nada.
+4. **Dominio de la API.** Se agregó `api.adeptusclaude.lat` al proyecto. Vercel
+   pide un único registro: `CNAME api → 12f87cf8b5529626.vercel-dns-017.com`,
+   con la nube gris. No pide TXT. Luis creó el registro; Vercel validó el
+   DNS pero no emitió el certificado solo (`certificate_missing`), así que se
+   emitió con `npx vercel certs issue api.adeptusclaude.lat --scope
+   adeptusclaude`. Resultado: dominio válido, certificado de Let's Encrypt y
+   `https://api.adeptusclaude.lat/api/health` → `{"ok":true,"zonas":5}`.
+5. **Pendiente:** cuando Luis publique `www`, revisar en la pestaña *Red* que el catálogo, el mapa y las
+   solicitudes llamen a `api.adeptusclaude.lat` con respuesta 200.
+

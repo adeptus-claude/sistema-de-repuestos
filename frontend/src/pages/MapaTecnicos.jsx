@@ -15,6 +15,7 @@ import {
   Reputacion,
   Select,
 } from '../components/ui'
+import { coincide } from '../lib/busqueda'
 import { bs, distanciaKm, distanciaTexto } from '../lib/format'
 
 // Marcadores vectoriales: verde con stock, navy para el puesto propio, ámbar reservado.
@@ -72,7 +73,7 @@ export default function MapaTecnicos() {
   const [seleccionado, setSeleccionado] = useState(params.get('tecnico') || null)
 
   const puestos = useMemo(() => {
-    const texto = consulta.trim().toLowerCase()
+    const texto = consulta.trim()
     return tecnicos
       .filter((t) => t.estado === 'activo')
       .filter((t) => !zonaId || t.zonaId === zonaId)
@@ -82,7 +83,7 @@ export default function MapaTecnicos() {
         )
         const coincidentes = texto
           ? propias.filter((p) =>
-              [p.nombre, p.sku, p.marca, ...p.modelos].join(' ').toLowerCase().includes(texto),
+              coincide([p.nombre, p.sku, p.marca, ...p.modelos], texto),
             )
           : propias
         const unidades = coincidentes.reduce((a, p) => a + disponibles(p), 0)

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAutoAnimate } from '@formkit/auto-animate/react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
   Badge,
@@ -15,6 +15,7 @@ import {
   Reputacion,
   Select,
 } from '../components/ui'
+import { coincide } from '../lib/busqueda'
 import { bs, distanciaKm, distanciaTexto, tonoEstado } from '../lib/format'
 
 const FILTROS_VACIOS = {
@@ -28,8 +29,9 @@ const FILTROS_VACIOS = {
 
 export default function Catalogo() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const { key: navegacion } = useLocation()
+  const tipoNavegacion = useNavigationType()
   const {
     usuario,
     usuarioId,
@@ -53,37 +55,43 @@ export default function Catalogo() {
   // El buscador de la barra superior navega a /buscar?q=... Si el catálogo ya
   // está abierto no se vuelve a montar, así que hay que releer `q`. Se compara
   // la navegación y no el texto para que repetir la misma búsqueda funcione.
+  // REPLACE es la propia página guardando su búsqueda (ver `guardarBusqueda`):
+  // releerla ahí podría borrar letras a quien escribe rápido.
   const [navegacionLeida, setNavegacionLeida] = useState(navegacion)
   if (navegacion !== navegacionLeida) {
     setNavegacionLeida(navegacion)
-    setFiltros((f) => ({ ...f, q: params.get('q') || '' }))
+    if (tipoNavegacion !== 'REPLACE') setFiltros((f) => ({ ...f, q: params.get('q') || '' }))
   }
+
+  // La dirección refleja la búsqueda actual, para que al recargar no vuelva la anterior.
+  const guardarBusqueda = (q) => setParams(q ? { q } : {}, { replace: true })
 
   const [orden, setOrden] = useState('cercania')
   const [grilla] = useAutoAnimate()
 
-  const set = (k, v) =>
+  const set = (k, v) => {
     setFiltros((f) => ({ ...f, [k]: v, ...(k === 'marca' ? { modelo: '' } : {}) }))
+    if (k === 'q') guardarBusqueda(v)
+  }
+
+  const limpiar = () => {
+    setFiltros(FILTROS_VACIOS)
+    guardarBusqueda('')
+  }
 
   const resultados = useMemo(() => {
-    const texto = filtros.q.trim().toLowerCase()
+    const texto = filtros.q.trim()
     const lista = publicaciones
       .filter((p) => p.tecnicoId !== usuarioId) // el catálogo muestra repuestos de otros técnicos
       .filter((p) => p.estado === 'activa')
       .filter((p) => tecnicoPorId(p.tecnicoId)?.estado === 'activo')
       .filter((p) => {
         if (!texto) return true
-        const campos = [
-          p.nombre,
-          p.sku,
-          p.marca,
-          p.descripcion,
-          ...p.modelos,
-          categoriaPorId(p.categoriaId)?.nombre || '',
-        ]
-          .join(' ')
-          .toLowerCase()
-        return campos.includes(texto)
+        const categoria = categoriaPorId(p.categoriaId)?.nombre
+        return coincide(
+          [p.nombre, p.sku, p.marca, p.descripcion, ...p.modelos, categoria],
+          texto,
+        )
       })
       .filter((p) => !filtros.categoriaId || p.categoriaId === filtros.categoriaId)
       .filter((p) => !filtros.marca || p.marca === filtros.marca)
@@ -223,7 +231,7 @@ export default function Catalogo() {
                 <Button
                   variant="ghost"
                   icon="filter_alt_off"
-                  onClick={() => setFiltros(FILTROS_VACIOS)}
+                  onClick={limpiar}
                 >
                   Limpiar filtros
                 </Button>
@@ -282,7 +290,7 @@ export default function Catalogo() {
             titulo="Ningún repuesto coincide con la búsqueda"
             detalle="Prueba con menos filtros, otro modelo compatible o amplía la zona a toda la red."
             action={
-              <Button variant="secondary" onClick={() => setFiltros(FILTROS_VACIOS)}>
+              <Button variant="secondary" onClick={limpiar}>
                 Limpiar filtros
               </Button>
             }

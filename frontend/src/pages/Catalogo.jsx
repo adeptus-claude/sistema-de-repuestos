@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAutoAnimate } from '@formkit/auto-animate/react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
   Badge,
@@ -29,6 +29,7 @@ const FILTROS_VACIOS = {
 export default function Catalogo() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const { key: navegacion } = useLocation()
   const {
     usuario,
     usuarioId,
@@ -48,6 +49,16 @@ export default function Catalogo() {
     ...FILTROS_VACIOS,
     q: params.get('q') || '',
   })
+
+  // El buscador de la barra superior navega a /buscar?q=... Si el catálogo ya
+  // está abierto no se vuelve a montar, así que hay que releer `q`. Se compara
+  // la navegación y no el texto para que repetir la misma búsqueda funcione.
+  const [navegacionLeida, setNavegacionLeida] = useState(navegacion)
+  if (navegacion !== navegacionLeida) {
+    setNavegacionLeida(navegacion)
+    setFiltros((f) => ({ ...f, q: params.get('q') || '' }))
+  }
+
   const [orden, setOrden] = useState('cercania')
   const [grilla] = useAutoAnimate()
 

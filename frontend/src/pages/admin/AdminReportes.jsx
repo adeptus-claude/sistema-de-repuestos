@@ -44,7 +44,7 @@ export default function AdminReportes() {
         descripcion="Estado general de la red de técnicos, el inventario y las operaciones."
       />
 
-      <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           icon="group"
           etiqueta="Técnicos activos"

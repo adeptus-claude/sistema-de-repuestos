@@ -226,7 +226,7 @@ export default function DetalleOperacion() {
         </Alerta>
       )}
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <div className="xl:col-span-2 flex flex-col gap-space-lg">
           <Card>
             <CardTitle icon="receipt_long" title="Detalle de la operación" />
@@ -281,7 +281,7 @@ export default function DetalleOperacion() {
           {solicitud?.coordinacion && (
             <Card>
               <CardTitle icon="local_shipping" title="Coordinación registrada" />
-              <dl className="grid gap-space-md sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                 <Dato etiqueta="Lugar de entrega">
                   {op.modalidadEntrega === 'presencial'
                     ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`

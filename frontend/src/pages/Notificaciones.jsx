@@ -38,7 +38,7 @@ function Aviso({ n, indice, quieto, onAlternarLeida, onAbrir }) {
       exit={quieto ? undefined : { opacity: 0, x: 24, transition: { duration: 0.15 } }}
       // Al cargar una página nueva, los avisos aparecen en cascada.
       transition={{ type: 'spring', stiffness: 420, damping: 32, delay: quieto ? 0 : Math.min(indice % 20, 10) * 0.025 }}
-      className={`interactivo relative flex items-start gap-space-md p-space-md rounded-lg border overflow-hidden ${
+      className={`interactivo relative flex flex-wrap sm:flex-nowrap items-start gap-space-sm sm:gap-space-md p-space-md rounded-lg border overflow-hidden ${
         n.leida
           ? 'bg-surface-container-lowest border-outline-variant/70 hover:border-outline'
           : 'bg-primary-fixed/25 border-primary-container/40 hover:border-primary-container'
@@ -66,7 +66,7 @@ function Aviso({ n, indice, quieto, onAlternarLeida, onAbrir }) {
         )}
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-0">
         <div className="flex items-center gap-space-sm flex-wrap">
           <p className="font-headline-sm text-headline-sm text-on-surface">{n.titulo}</p>
           {!n.leida && <Badge tono="info">Nueva</Badge>}
@@ -78,7 +78,7 @@ function Aviso({ n, indice, quieto, onAlternarLeida, onAbrir }) {
         </p>
       </div>
 
-      <div className="flex items-center gap-space-xs shrink-0">
+      <div className="flex items-center gap-space-xs shrink-0 ml-auto">
         <Button
           variant="ghost"
           icon={n.leida ? 'mark_email_unread' : 'mark_email_read'}

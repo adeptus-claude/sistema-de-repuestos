@@ -132,7 +132,7 @@ export default function DetalleRepuesto() {
         </Alerta>
       )}
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <div className="xl:col-span-2 flex flex-col gap-space-lg">
           <Card>
             <div className="flex flex-col sm:flex-row gap-space-lg">

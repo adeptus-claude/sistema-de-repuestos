@@ -147,7 +147,7 @@ export default function Catalogo() {
             />
           </div>
 
-          <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-5">
             <Field label="Categoría">
               <Select
                 value={filtros.categoriaId}
@@ -291,7 +291,7 @@ export default function Catalogo() {
       ) : (
         <div
           ref={grilla}
-          className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+          className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
         >
           {resultados.map((p) => {
             const libres = disponibles(p)

@@ -103,9 +103,9 @@ export default function Topbar({ onAbrirMenu }) {
           <AnimatePresence>
             {abierto && (
               <>
-                <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
+                <div className="fixed top-0 right-0 w-screen h-screen z-40" onClick={() => setAbierto(false)} />
                 <motion.div
-                  className="absolute right-0 mt-space-sm w-80 max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-[#cbd5e1] rounded-xl shadow-level3 z-50 overflow-hidden"
+                  className="fixed inset-x-margin top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-space-sm sm:w-80 bg-surface-container-lowest border border-[#cbd5e1] rounded-xl shadow-level3 z-50 overflow-hidden"
                   style={{ originX: 1, originY: 0 }}
                   initial={quieto ? false : { opacity: 0, scale: 0.92, y: -6 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}

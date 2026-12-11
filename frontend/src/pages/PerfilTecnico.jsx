@@ -175,7 +175,7 @@ export default function PerfilTecnico() {
         </Card>
       )}
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <div className="xl:col-span-2 flex flex-col gap-space-lg">
           <Card>
             <CardTitle icon="inventory_2" title={`Repuestos publicados (${activas.length})`} />
@@ -186,7 +186,7 @@ export default function PerfilTecnico() {
                 detalle="Este técnico no tiene repuestos disponibles en este momento."
               />
             ) : (
-              <div className="grid gap-space-md sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                 {activas.map((p) => {
                   const libres = disponibles(p)
                   const est = estadoPublicacion(p)

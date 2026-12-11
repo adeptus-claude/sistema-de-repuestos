@@ -123,7 +123,7 @@ export default function MapaTecnicos() {
       />
 
       <Card>
-        <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
+        <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4 xl:items-end">
           <Field label="Repuesto o modelo" className="xl:col-span-2">
             <div className="relative flex items-center">
               <Icon
@@ -189,9 +189,9 @@ export default function MapaTecnicos() {
         </div>
       </Card>
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <Card className="order-2 xl:order-1 xl:col-span-2 overflow-hidden" padded={false}>
-          <div className="h-[520px] w-full">
+          <div className="h-[380px] sm:h-[520px] w-full">
             <MapContainer
               center={usuario?.coords || [-17.3977, -66.1568]}
               zoom={13}

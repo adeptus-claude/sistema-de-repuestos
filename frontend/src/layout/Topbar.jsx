@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useDemo } from '../context/DemoContext'
@@ -178,7 +178,12 @@ export default function Topbar({ onAbrirMenu }) {
 
         <div className="h-8 w-px bg-outline-variant/40 hidden sm:block" />
 
-        <div className="flex items-center gap-space-sm">
+        <Link
+          to={`/tecnicos/${usuario?.id}`}
+          aria-label="Ver mi perfil"
+          title="Ver mi perfil"
+          className="interactivo shrink-0 flex items-center gap-space-sm rounded-md p-1 hover:bg-surface-container-low"
+        >
           <Avatar nombre={usuario?.nombreCorto || ''} size={32} />
           <div className="hidden xl:flex flex-col">
             <span className="font-label-md text-label-md text-on-surface">
@@ -186,7 +191,7 @@ export default function Topbar({ onAbrirMenu }) {
             </span>
             <span className="font-label-sm text-label-sm text-outline">{usuario?.taller}</span>
           </div>
-        </div>
+        </Link>
       </div>
     </header>
   )

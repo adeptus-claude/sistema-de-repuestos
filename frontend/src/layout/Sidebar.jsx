@@ -22,6 +22,7 @@ const GRUPOS = [
   {
     titulo: 'Cuenta',
     items: [
+      { to: 'perfil', icon: 'person', label: 'Mi perfil' },
       { to: '/notificaciones', icon: 'notifications', label: 'Notificaciones', badge: 'noLeidas' },
     ],
   },
@@ -91,7 +92,7 @@ export default function Sidebar({ abierto, onCerrar }) {
                   return (
                     <NavLink
                       key={item.to}
-                      to={item.to}
+                      to={item.to === 'perfil' ? `/tecnicos/${usuarioId}` : item.to}
                       onClick={onCerrar}
                       className={({ isActive }) =>
                         `flex items-center justify-between gap-space-sm px-space-sm py-space-sm rounded transition-colors font-body-sm text-body-sm ${

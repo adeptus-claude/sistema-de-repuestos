@@ -19,13 +19,14 @@ import {
   codigoOperacion,
   ETIQUETA_ENTREGA,
   ETIQUETA_OPERACION,
+  etiquetaCierre,
   fechaHora,
   tonoEstado,
 } from '../lib/format'
 
 export default function Operaciones() {
   const navigate = useNavigate()
-  const { usuarioId, operaciones, publicacionPorId, tecnicoPorId } = useDemo()
+  const { usuarioId, operaciones, repuestoDe, tecnicoPorId } = useDemo()
   const [pestania, setPestania] = useState('todas')
 
   const compras = useMemo(
@@ -123,7 +124,7 @@ export default function Operaciones() {
             ]}
           >
             {lista.map((o) => {
-              const pub = publicacionPorId(o.publicacionId)
+              const pub = repuestoDe(o)
               const soyVendedor = o.vendedorId === usuarioId
               const otro = tecnicoPorId(soyVendedor ? o.compradorId : o.vendedorId)
               return (
@@ -165,7 +166,11 @@ export default function Operaciones() {
                   </Td>
                   <Td>
                     <span className="flex flex-col items-start gap-1">
-                      <Badge tono={tonoEstado(o.estado)}>{ETIQUETA_OPERACION[o.estado]}</Badge>
+                      <Badge tono={tonoEstado(o.estado)}>
+                        {o.estado === 'finalizada'
+                          ? etiquetaCierre(soyVendedor)
+                          : ETIQUETA_OPERACION[o.estado]}
+                      </Badge>
                       {o.estado === 'finalizada' &&
                         !o.calificaciones?.some((c) => c.autorId === usuarioId) && (
                           <Badge tono="aviso">Por calificar</Badge>

@@ -10,6 +10,7 @@ const ITEMS = [
   { to: '/admin/solicitudes', icon: 'swap_horiz', label: 'Solicitudes' },
   { to: '/admin/operaciones', icon: 'receipt_long', label: 'Operaciones' },
   { to: '/admin/calificaciones', icon: 'star', label: 'Calificaciones' },
+  { to: '/admin/cuenta', icon: 'lock', label: 'Mi cuenta' },
 ]
 
 export default function AdminSidebar({ abierto, onCerrar }) {

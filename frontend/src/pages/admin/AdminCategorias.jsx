@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import {
   Alerta,
@@ -12,20 +12,19 @@ import {
   Td,
   Tr,
 } from '../../components/ui'
+import { useRefresco } from '../../lib/refresco'
 
 const COLUMNAS = [{ label: 'Nombre' }, { label: 'Publicaciones', align: 'right' }, { label: '', key: 'acciones' }]
 
 export default function AdminCategorias() {
-  const { categorias, cargarCategorias, crearCategoria, actualizarCategoria, eliminarCategoria } =
+  const { categorias, cargarAdminCategorias, crearCategoria, actualizarCategoria, eliminarCategoria } =
     useDemo()
 
   const [modal, setModal] = useState(null) // {modo:'nueva'} | {modo:'editar', categoria}
   const [nombre, setNombre] = useState('')
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    cargarCategorias()
-  }, [cargarCategorias])
+  useRefresco(cargarAdminCategorias)
 
   const abrirNueva = () => {
     setNombre('')
@@ -79,7 +78,7 @@ export default function AdminCategorias() {
               </Td>
               <Td align="right">
                 <span className="flex items-center justify-end gap-space-xs">
-                  <Button variant="secondary" icon="edit" onClick={() => abrirEditar(c)} />
+                  <Button variant="secondary" icon="edit" title="Editar categoría" onClick={() => abrirEditar(c)} />
                   <Button
                     variant="danger"
                     icon="delete"

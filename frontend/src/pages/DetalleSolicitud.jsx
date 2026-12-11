@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
+import Contraparte from '../components/Contraparte'
+import DiaDeEntrega from '../components/DiaDeEntrega'
+import { diaLargo } from '../lib/horario'
 import {
   Alerta,
   Badge,
@@ -8,14 +11,10 @@ import {
   Card,
   CardTitle,
   EmptyState,
-  Field,
   Icon,
-  Input,
   Modal,
   FotoRepuesto,
   PageHeader,
-  Textarea,
-  Thumb,
 } from '../components/ui'
 import {
   bs,
@@ -23,6 +22,7 @@ import {
   ETIQUETA_ENTREGA,
   ETIQUETA_OPERACION,
   ETIQUETA_SOLICITUD,
+  etiquetaCierre,
   fechaHora,
   tonoEstado,
 } from '../lib/format'
@@ -55,11 +55,13 @@ function Linea({ solicitud }) {
       hecho: solicitud.estado === 'aceptada',
     },
     {
-      t: 'Entrega coordinada',
-      d: solicitud.coordinacion
-        ? `${solicitud.coordinacion.fecha} ${solicitud.coordinacion.hora}`
-        : 'Sin datos registrados',
-      hecho: !!solicitud.coordinacion,
+      t: 'Día de entrega acordado',
+      d: !solicitud.coordinacion
+        ? 'Sin definir'
+        : ['en_proceso', 'finalizada'].includes(solicitud.entrega)
+          ? diaLargo(solicitud.coordinacion.fecha)
+          : `${diaLargo(solicitud.coordinacion.fecha)}, falta que el vendedor confirme`,
+      hecho: !!solicitud.coordinacion && ['en_proceso', 'finalizada'].includes(solicitud.entrega),
     },
     {
       t: 'Entrega confirmada por el vendedor',
@@ -125,13 +127,11 @@ export default function DetalleSolicitud() {
     usuarioId,
     solicitudes,
     operaciones,
-    publicacionPorId,
+    repuestoDe,
     tecnicoPorId,
-    zonaPorId,
     categoriaPorId,
     responderSolicitud,
     cancelarSolicitud,
-    guardarCoordinacion,
     confirmarEntrega,
     disponibles,
   } = useDemo()
@@ -140,10 +140,6 @@ export default function DetalleSolicitud() {
 
   const [modal, setModal] = useState(null) // 'aceptar' | 'rechazar' | 'cancelar' | 'confirmar'
   const [error, setError] = useState('')
-  const [coord, setCoord] = useState(
-    solicitud?.coordinacion || { fecha: '', hora: '', observaciones: '' },
-  )
-  const hoyISO = new Date().toISOString().slice(0, 10)
 
   if (!solicitud) {
     return (
@@ -157,12 +153,23 @@ export default function DetalleSolicitud() {
     )
   }
 
-  const pub = publicacionPorId(solicitud.publicacionId)
+  const pub = repuestoDe(solicitud)
   const vendedor = tecnicoPorId(solicitud.vendedorId)
   const comprador = tecnicoPorId(solicitud.compradorId)
   const soyVendedor = solicitud.vendedorId === usuarioId
-  const soyComprador = solicitud.compradorId === usuarioId
+  const otro = soyVendedor ? comprador : vendedor
+  const yo = soyVendedor ? vendedor : comprador
   const operacion = operaciones.find((o) => o.solicitudId === solicitud.id)
+  const finalizada = solicitud.entrega === 'finalizada'
+  // Ya cerrada, vale el precio con el que se registró, aunque la publicación cambie.
+  const precio = operacion?.precioPublicado ?? pub?.precio ?? 0
+  const mensaje =
+    `Hola ${otro?.nombres}, soy ${yo?.nombreCorto} de ${yo?.taller}. ` +
+    `Te escribo por la solicitud ${codigoSolicitud(solicitud)} de RepuestoTech: ` +
+    `${solicitud.cantidad} × ${pub?.nombre}.` +
+    (solicitud.entrega === 'en_proceso'
+      ? ` Quedamos para el ${diaLargo(solicitud.coordinacion?.fecha)}. ¿A qué hora te queda bien?`
+      : '')
 
   const puedeResponder = soyVendedor && solicitud.estado === 'pendiente'
   const puedeCoordinar =
@@ -184,16 +191,6 @@ export default function DetalleSolicitud() {
     if (accion === 'confirmar' && r.operacionId) navigate(`/operaciones/${r.operacionId}`)
   }
 
-  const guardarCoord = async (e) => {
-    e.preventDefault()
-    setError('')
-    if (!coord.fecha || !coord.hora) return setError('Completa la fecha y la hora.')
-    if (new Date(`${coord.fecha}T${coord.hora}`).getTime() < Date.now())
-      return setError('La fecha y hora de entrega no pueden estar en el pasado.')
-    const r = await guardarCoordinacion(solicitud.id, coord)
-    if (!r.ok) return setError(r.error)
-  }
-
   return (
     <>
       <PageHeader
@@ -210,9 +207,9 @@ export default function DetalleSolicitud() {
         descripcion={
           <span className="flex items-center gap-space-sm flex-wrap">
             <Badge tono={tonoEstado(solicitud.estado)}>
-              {ETIQUETA_SOLICITUD[solicitud.estado]}
+              {finalizada ? etiquetaCierre(soyVendedor) : ETIQUETA_SOLICITUD[solicitud.estado]}
             </Badge>
-            {solicitud.entrega && (
+            {solicitud.entrega && !finalizada && (
               <Badge tono={tonoEstado(solicitud.entrega)}>
                 {ETIQUETA_OPERACION[solicitud.entrega]}
               </Badge>
@@ -275,8 +272,10 @@ export default function DetalleSolicitud() {
       )}
 
       {solicitud.entrega === 'finalizada' && (
-        <Alerta tono="exito" titulo="Entrega confirmada">
-          El inventario fue actualizado y la operación quedó registrada en el historial.
+        <Alerta tono="exito" titulo={soyVendedor ? 'Venta completada' : 'Compra completada'}>
+          {soyVendedor
+            ? 'Confirmaste la entrega: se descontó de tu inventario y quedó en Mis operaciones.'
+            : 'El vendedor confirmó que te entregó el repuesto. Está en Mis operaciones, donde puedes calificarlo.'}
         </Alerta>
       )}
 
@@ -309,11 +308,11 @@ export default function DetalleSolicitud() {
                     <span className="tnum font-semibold">{solicitud.cantidad}</span>
                   </Dato>
                   <Dato etiqueta="Precio publicado">
-                    <span className="tnum">{bs(pub?.precio || 0)}</span>
+                    <span className="tnum">{bs(precio)}</span>
                   </Dato>
                   <Dato etiqueta="Referencia total">
                     <span className="tnum font-semibold">
-                      {bs((pub?.precio || 0) * solicitud.cantidad)}
+                      {bs(precio * solicitud.cantidad)}
                     </span>
                   </Dato>
                 </div>
@@ -337,11 +336,9 @@ export default function DetalleSolicitud() {
           <Card>
             <CardTitle
               icon="local_shipping"
-              title="Coordinación de entrega"
+              title="Día de entrega"
               hint={
-                puedeCoordinar
-                  ? 'Registra el punto, la fecha y la hora acordados. Ambos técnicos ven estos datos.'
-                  : 'Datos de la coordinación acordada.'
+                puedeCoordinar ? 'Aquí acuerdan el día. La hora la conversan por WhatsApp.' : undefined
               }
             />
 
@@ -356,51 +353,22 @@ export default function DetalleSolicitud() {
                 }
               />
             ) : puedeCoordinar ? (
-              <form onSubmit={guardarCoord} className="flex flex-col gap-space-md">
+              <div className="flex flex-col gap-space-md">
                 <Dato etiqueta="Lugar de entrega">
                   {solicitud.modalidadEntrega === 'presencial'
-                    ? `Recoges en el taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
-                    : `El vendedor lo envía desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
+                    ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
+                    : `Envío desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
                 </Dato>
-                <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
-                  <Field label="Fecha" required>
-                    <Input
-                      type="date"
-                      min={hoyISO}
-                      value={coord.fecha}
-                      onChange={(e) => setCoord({ ...coord, fecha: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="Hora" required>
-                    <Input
-                      type="time"
-                      value={coord.hora}
-                      onChange={(e) => setCoord({ ...coord, hora: e.target.value })}
-                    />
-                  </Field>
-                  <Field
-                    label="Observaciones"
-                    className="sm:col-span-2"
-                    hint="Opcional. Referencias del lugar o indicaciones para el envío."
-                  >
-                    <Textarea
-                      value={coord.observaciones}
-                      onChange={(e) => setCoord({ ...coord, observaciones: e.target.value })}
-                      rows={3}
-                    />
-                  </Field>
-                </div>
-                <div className="flex items-center justify-end gap-space-sm">
-                  <Button type="submit" icon="save" variant="secondary">
-                    Guardar coordinación
-                  </Button>
-                </div>
-                <p className="font-body-sm text-body-sm text-outline flex items-start gap-space-xs">
-                  <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-                  La plataforma no hace seguimiento del envío. Estos datos son solo un registro
-                  compartido entre ambos técnicos.
-                </p>
-              </form>
+                {/* Al cambiar el acuerdo (también desde el otro lado) se muestra el estado nuevo. */}
+                <DiaDeEntrega
+                  key={`${solicitud.coordinacion?.fecha}-${solicitud.entrega}`}
+                  solicitud={solicitud}
+                  vendedor={vendedor}
+                  otro={otro}
+                  soyVendedor={soyVendedor}
+                  mensaje={mensaje}
+                />
+              </div>
             ) : (
               <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                 <Dato etiqueta="Lugar de entrega" className="sm:col-span-2">
@@ -408,10 +376,9 @@ export default function DetalleSolicitud() {
                     ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
                     : `Envío desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
                 </Dato>
-                <Dato etiqueta="Fecha y hora">
-                  {solicitud.coordinacion
-                    ? `${solicitud.coordinacion.fecha} · ${solicitud.coordinacion.hora}`
-                    : '—'}
+                <Dato etiqueta="Día">
+                  {diaLargo(solicitud.coordinacion?.fecha)}
+                  {solicitud.coordinacion?.hora && `, ${solicitud.coordinacion.hora}`}
                 </Dato>
                 <Dato etiqueta="Observaciones" className="sm:col-span-2">
                   {solicitud.coordinacion?.observaciones || '—'}
@@ -427,43 +394,7 @@ export default function DetalleSolicitud() {
             <Linea solicitud={solicitud} />
           </Card>
 
-          <Card>
-            <CardTitle icon="group" title="Participantes" />
-            <div className="flex flex-col gap-space-lg">
-              {[
-                { rol: 'Vendedor', t: vendedor, yo: soyVendedor },
-                { rol: 'Comprador', t: comprador, yo: soyComprador },
-              ].map((p) => (
-                <div key={p.rol} className="flex flex-col gap-space-xs">
-                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary flex items-center gap-space-xs">
-                    {p.rol}
-                    {p.yo && <Badge tono="info">Tú</Badge>}
-                  </span>
-                  <span className="font-headline-sm text-headline-sm text-on-surface">
-                    {p.t?.taller}
-                  </span>
-                  <span className="font-body-sm text-body-sm text-on-surface-variant">
-                    {p.t?.nombreCorto}
-                  </span>
-                  <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
-                    <Icon name="location_on" size={16} className="text-outline" />
-                    {zonaPorId(p.t?.zonaId)?.nombre}
-                  </span>
-                  <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs tnum">
-                    <Icon name="call" size={16} className="text-outline" />
-                    {p.t?.celular}
-                  </span>
-                  <Link
-                    to={`/tecnicos/${p.t?.id}`}
-                    className="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-space-xs w-fit"
-                  >
-                    <Icon name="person" size={14} />
-                    Ver perfil completo
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <Contraparte tecnico={otro} rol={soyVendedor ? 'Comprador' : 'Vendedor'} mensaje={mensaje} />
 
           {puedeConfirmar && (
             <Card className="bg-surface-container-low">

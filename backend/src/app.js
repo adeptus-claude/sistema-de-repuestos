@@ -12,7 +12,9 @@ import { adminRouter } from './routes/admin.routes.js'
 
 export const app = express()
 
-app.use(cors())
+// El navegador pide permiso (OPTIONS) antes de cada consulta desde otro dominio.
+// Con maxAge lo recuerda, en vez de repetirlo y duplicar la espera.
+app.use(cors({ maxAge: 86400 }))
 app.use(express.json())
 
 app.get('/api/health', async (req, res) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
 import {
@@ -18,6 +18,7 @@ import {
 } from '../components/ui'
 import { bs } from '../lib/format'
 import { urlImagen } from '../lib/api'
+import { optimizarImagen, tamanoLegible } from '../lib/imagen'
 
 const VACIO = {
   nombre: '',
@@ -50,7 +51,10 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
   const [errores, setErrores] = useState({})
   const [errorServidor, setErrorServidor] = useState('')
   const [imagenArchivo, setImagenArchivo] = useState(null)
-  const [imagenPreview, setImagenPreview] = useState(urlImagen(existente?.imagenUrl))
+  const [imagenPreview, setImagenPreview] = useState(urlImagen(existente?.imagenUrl, 800))
+  // null | 'preparando' | texto con el resultado
+  const [estadoFoto, setEstadoFoto] = useState(null)
+  const fotoElegida = useRef(null)
   const [modeloPersonalizado, setModeloPersonalizado] = useState('')
   const [arrastrando, setArrastrando] = useState(false)
 
@@ -84,7 +88,7 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
     setErrores((e) => ({ ...e, [k]: undefined }))
   }
 
-  const elegirImagen = (archivo) => {
+  const elegirImagen = async (archivo) => {
     if (!archivo) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)) {
       setErrores((e) => ({ ...e, imagen: 'El archivo debe ser una imagen JPG, PNG o WEBP.' }))
@@ -93,6 +97,16 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
     setImagenArchivo(archivo)
     setImagenPreview(URL.createObjectURL(archivo))
     setErrores((e) => ({ ...e, imagen: undefined }))
+    // Se reduce desde ya, mientras se llena el resto: publicar tarda menos.
+    fotoElegida.current = archivo
+    setEstadoFoto('preparando')
+    const { antes, despues } = await optimizarImagen(archivo)
+    if (fotoElegida.current !== archivo) return // eligió otra mientras tanto
+    setEstadoFoto(
+      despues < antes
+        ? `Foto lista · ${tamanoLegible(antes)} → ${tamanoLegible(despues)}`
+        : `Foto lista · ${tamanoLegible(antes)}`,
+    )
   }
 
   const soltarImagen = (e) => {
@@ -357,22 +371,49 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
                   }}
                   onDragLeave={() => setArrastrando(false)}
                   onDrop={soltarImagen}
-                  className={`cursor-pointer border border-dashed rounded-lg p-space-lg flex flex-col items-center gap-space-sm text-center transition-colors ${
+                  className={`cursor-pointer border border-dashed rounded-lg p-space-lg flex flex-col items-center gap-space-sm text-center transition-[background-color,border-color,transform] duration-200 ${
                     arrastrando
-                      ? 'border-primary bg-primary-container/15'
+                      ? 'border-primary bg-primary-container/15 scale-[1.02]'
                       : errores.imagen
                         ? 'border-error bg-error-container/10'
                         : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
                   }`}
                 >
                   {imagenPreview ? (
-                    <img
-                      src={imagenPreview}
-                      alt="Vista previa del repuesto"
-                      className="h-32 object-contain"
-                    />
+                    <span
+                      key={imagenPreview}
+                      className="check-aparece relative block overflow-hidden rounded-lg"
+                    >
+                      <img
+                        src={imagenPreview}
+                        alt="Vista previa del repuesto"
+                        className="h-40 max-w-full object-contain"
+                      />
+                      {estadoFoto === 'preparando' && (
+                        <span className="escaner absolute inset-x-0 top-0 h-1/3" aria-hidden="true" />
+                      )}
+                    </span>
                   ) : (
-                    <Icon name="add_photo_alternate" size={28} className="text-outline" />
+                    <Icon
+                      name="add_photo_alternate"
+                      size={36}
+                      className={`transition-transform duration-200 ${arrastrando ? 'scale-125 text-primary' : 'text-outline'}`}
+                    />
+                  )}
+                  {estadoFoto && (
+                    <span
+                      role="status"
+                      className={`font-label-md text-label-md flex items-center gap-1 ${estadoFoto === 'preparando' ? 'text-primary' : 'text-[#065f46]'}`}
+                    >
+                      {estadoFoto === 'preparando' ? (
+                        'Preparando tu foto…'
+                      ) : (
+                        <>
+                          <Icon name="check_circle" size={16} fill className="check-aparece" />
+                          {estadoFoto}
+                        </>
+                      )}
+                    </span>
                   )}
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
                     {arrastrando

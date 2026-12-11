@@ -8,8 +8,14 @@ export const ORIGEN_ARCHIVOS = BASE_URL.replace(/\/api\/?$/, '')
 // Las fotos de repuestos ahora viven en Cloudinary (URL absoluta). Esta
 // función sigue soportando el formato anterior (ruta relativa /uploads/...)
 // por si queda alguna publicación antigua sin migrar.
-export function urlImagen(imagenUrl) {
+//
+// Con `ancho`, Cloudinary entrega la foto reducida y en formato liviano: una
+// miniatura pasa de ~70 KB a ~1 KB.
+export function urlImagen(imagenUrl, ancho) {
   if (!imagenUrl) return ''
+  if (ancho && imagenUrl.startsWith('https://res.cloudinary.com/')) {
+    return imagenUrl.replace(/\/upload\/(?=v\d+\/)/, `/upload/f_auto,q_auto,c_limit,w_${ancho}/`)
+  }
   return /^https?:\/\//.test(imagenUrl) ? imagenUrl : `${ORIGEN_ARCHIVOS}${imagenUrl}`
 }
 
@@ -50,6 +56,7 @@ export async function apiFetch(path, { method = 'GET', body, auth = true, onProg
     respuesta = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
+      cache: 'no-store',
       body: body === undefined ? undefined : esFormData ? body : JSON.stringify(body),
     })
   } catch {

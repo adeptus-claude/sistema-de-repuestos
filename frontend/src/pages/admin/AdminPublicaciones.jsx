@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { Badge, Button, EmptyState, PageHeader, Table, Td, Thumb, Tr } from '../../components/ui'
+import { useRefresco } from '../../lib/refresco'
 import { bs } from '../../lib/format'
 
 const COLUMNAS = [
@@ -16,9 +16,16 @@ export default function AdminPublicaciones() {
   const { adminPublicaciones, cargarAdminPublicaciones, alternarEstadoPublicacionAdmin } =
     useDemo()
 
-  useEffect(() => {
-    cargarAdminPublicaciones()
-  }, [cargarAdminPublicaciones])
+  useRefresco(cargarAdminPublicaciones)
+
+  const cambiarEstado = (p) => {
+    if (
+      p.estado === 'activa' &&
+      !window.confirm(`¿Desactivar "${p.nombre}"? Saldrá del catálogo y su dueño recibirá un aviso.`)
+    )
+      return
+    alternarEstadoPublicacionAdmin(p.id)
+  }
 
   return (
     <>
@@ -62,7 +69,7 @@ export default function AdminPublicaciones() {
                 <Button
                   variant={p.estado === 'activa' ? 'danger' : 'secondary'}
                   icon={p.estado === 'activa' ? 'visibility_off' : 'visibility'}
-                  onClick={() => alternarEstadoPublicacionAdmin(p.id)}
+                  onClick={() => cambiarEstado(p)}
                 >
                   {p.estado === 'activa' ? 'Desactivar' : 'Reactivar'}
                 </Button>

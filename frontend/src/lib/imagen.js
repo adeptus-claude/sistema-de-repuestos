@@ -34,7 +34,14 @@ async function decodificar(archivo) {
  * Devuelve { archivo, antes, despues } con la versión optimizada. Si la foto ya
  * es liviana, o si algo falla, devuelve la original: nunca bloquea la subida.
  */
-export async function optimizarImagen(archivo) {
+export function optimizarImagen(archivo) {
+  // El formulario la prepara apenas se elige; al publicar ya está lista.
+  if (!preparadas.has(archivo)) preparadas.set(archivo, optimizar(archivo))
+  return preparadas.get(archivo)
+}
+const preparadas = new WeakMap()
+
+async function optimizar(archivo) {
   const antes = archivo.size
   if (antes <= YA_LIVIANA) return { archivo, antes, despues: antes }
   try {

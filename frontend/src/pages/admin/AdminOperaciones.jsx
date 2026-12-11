@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { EmptyState, PageHeader, Table, Td, Tr } from '../../components/ui'
+import { useRefresco } from '../../lib/refresco'
 import { bs, codigoOperacion, ETIQUETA_ENTREGA, fechaHora } from '../../lib/format'
 
 const COLUMNAS = [
@@ -17,9 +17,7 @@ const COLUMNAS = [
 export default function AdminOperaciones() {
   const { adminOperaciones, cargarAdminOperaciones } = useDemo()
 
-  useEffect(() => {
-    cargarAdminOperaciones()
-  }, [cargarAdminOperaciones])
+  useRefresco(cargarAdminOperaciones)
 
   return (
     <>

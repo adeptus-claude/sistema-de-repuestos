@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
-import { requiereAuth } from '../middleware/auth.js'
+import { ApiError } from '../lib/apiError.js'
+import { olvidarUsuario, requiereAuth, requiereTecnico } from '../middleware/auth.js'
 import { SIN_CALIFICACIONES, calificacionPublica, reputacionDe } from '../lib/calificaciones.js'
 
 export const tecnicosRouter = Router()
@@ -29,6 +30,38 @@ tecnicosRouter.get('/', requiereAuth, async (req, res, next) => {
         reputacion: reputacion.get(t.id) || SIN_CALIFICACIONES,
       })),
     })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// El técnico edita su propio perfil. El correo no se cambia aquí: es con lo que
+// inicia sesión.
+tecnicosRouter.put('/yo', requiereAuth, requiereTecnico, async (req, res, next) => {
+  try {
+    const data = {}
+    for (const campo of ['nombres', 'apellidos', 'celular', 'taller', 'direccion', 'horario']) {
+      const valor = typeof req.body[campo] === 'string' ? req.body[campo].trim() : ''
+      if (!valor) throw new ApiError(400, 'Faltan campos obligatorios.')
+      if (valor.length > 120) throw new ApiError(400, 'Uno de los datos es demasiado largo.')
+      data[campo] = valor
+    }
+    if (data.celular.replace(/\D/g, '').length < 8) {
+      throw new ApiError(400, 'El celular debe tener al menos 8 dígitos.')
+    }
+    data.lat = Number(req.body.lat)
+    data.lng = Number(req.body.lng)
+    if (!(Math.abs(data.lat) <= 90 && Math.abs(data.lng) <= 180) || req.body.lat == null || req.body.lng == null) {
+      throw new ApiError(400, 'Marca la ubicación de tu taller en el mapa.')
+    }
+    const zona = await prisma.zona.findUnique({ where: { id: String(req.body.zonaId || '') } })
+    if (!zona) throw new ApiError(400, 'La zona indicada no existe.')
+    data.zonaId = zona.id
+    data.nombreCorto = `Tec. ${data.nombres} ${data.apellidos.split(' ')[0]}`
+
+    const tecnico = await prisma.tecnico.update({ where: { id: req.tecnico.id }, data })
+    olvidarUsuario(req.usuario.id)
+    res.json({ ok: true, tecnico })
   } catch (err) {
     next(err)
   }

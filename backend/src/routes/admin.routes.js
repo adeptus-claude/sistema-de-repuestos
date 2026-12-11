@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js'
 import { ApiError } from '../lib/apiError.js'
 import { olvidarUsuario, requiereAuth, requiereAdmin } from '../middleware/auth.js'
 import { SIN_CALIFICACIONES, reputacionDe } from '../lib/calificaciones.js'
+import { crearNotificacion } from '../lib/notificaciones.js'
 
 export const adminRouter = Router()
 
@@ -64,10 +65,22 @@ adminRouter.get('/categorias', async (req, res, next) => {
   }
 })
 
+// Dos categorías con el mismo nombre confunden a quien publica.
+async function exigirNombreLibre(nombre, idPropio) {
+  const repetida = await prisma.categoria.findFirst({
+    where: {
+      nombre: { equals: nombre, mode: 'insensitive' },
+      ...(idPropio ? { id: { not: idPropio } } : {}),
+    },
+  })
+  if (repetida) throw new ApiError(409, `Ya existe la categoría "${repetida.nombre}".`)
+}
+
 adminRouter.post('/categorias', async (req, res, next) => {
   try {
     const nombre = (req.body.nombre || '').trim()
     if (!nombre) return res.status(400).json({ ok: false, error: 'Indica un nombre.' })
+    await exigirNombreLibre(nombre)
     const categoria = await prisma.categoria.create({ data: { nombre } })
     res.status(201).json({ ok: true, categoria })
   } catch (err) {
@@ -79,6 +92,7 @@ adminRouter.put('/categorias/:id', async (req, res, next) => {
   try {
     const nombre = (req.body.nombre || '').trim()
     if (!nombre) return res.status(400).json({ ok: false, error: 'Indica un nombre.' })
+    await exigirNombreLibre(nombre, req.params.id)
     const categoria = await prisma.categoria.update({
       where: { id: req.params.id },
       data: { nombre },
@@ -124,9 +138,23 @@ adminRouter.patch('/publicaciones/:id/estado', async (req, res, next) => {
     const existente = await prisma.publicacion.findUnique({ where: { id: req.params.id } })
     if (!existente) throw new ApiError(404, 'Publicación no encontrada.')
     const nuevoEstado = existente.estado === 'activa' ? 'inactiva' : 'activa'
-    const publicacion = await prisma.publicacion.update({
-      where: { id: existente.id },
-      data: { estado: nuevoEstado },
+    // El dueño se entera: antes su repuesto desaparecía del catálogo sin aviso.
+    const publicacion = await prisma.$transaction(async (tx) => {
+      const cambiada = await tx.publicacion.update({
+        where: { id: existente.id },
+        data: { estado: nuevoEstado },
+      })
+      const activa = nuevoEstado === 'activa'
+      await crearNotificacion(
+        tx,
+        existente.tecnicoId,
+        'publicacion_moderada',
+        activa ? 'Publicación reactivada' : 'Publicación desactivada',
+        activa
+          ? `El administrador volvió a mostrar "${existente.nombre}" en el catálogo.`
+          : `El administrador ocultó "${existente.nombre}" del catálogo. Revisa sus datos antes de volver a publicarla.`,
+      )
+      return cambiada
     })
     res.json({ ok: true, publicacion })
   } catch (err) {
@@ -207,9 +235,9 @@ adminRouter.patch('/calificaciones/:id/comentario', async (req, res, next) => {
 
 adminRouter.get('/reportes', async (req, res, next) => {
   try {
-    const inicioMes = new Date()
-    inicioMes.setDate(1)
-    inicioMes.setHours(0, 0, 0, 0)
+    // Primer día del mes a las 00:00 de Bolivia (UTC-4), no del servidor.
+    const enBolivia = new Date(Date.now() - 4 * 3_600_000)
+    const inicioMes = new Date(Date.UTC(enBolivia.getUTCFullYear(), enBolivia.getUTCMonth(), 1, 4))
 
     const [
       tecnicosActivos,
@@ -226,7 +254,10 @@ adminRouter.get('/reportes', async (req, res, next) => {
       prisma.publicacion.count({ where: { estado: 'activa' } }),
       prisma.publicacion.count({ where: { estado: 'inactiva' } }),
       prisma.solicitud.count({ where: { estado: 'pendiente' } }),
-      prisma.solicitud.count({ where: { estado: 'aceptada' } }),
+      // Una solicitud entregada sigue «aceptada»: aquí solo cuentan las que faltan entregar.
+      prisma.solicitud.count({
+        where: { estado: 'aceptada', OR: [{ entrega: null }, { entrega: { not: 'finalizada' } }] },
+      }),
       prisma.operacion.findMany({ where: { fecha: { gte: inicioMes } }, select: { cantidad: true, precioPublicado: true } }),
       prisma.operacion.count(),
     ])

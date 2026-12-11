@@ -3,9 +3,17 @@ import { toast } from 'sonner'
 import { MARCAS, MODELOS } from '../data/mockData.js'
 import { apiFetch, guardarToken, obtenerToken } from '../lib/api.js'
 import { MAX_IMAGEN_BYTES, optimizarImagen, tamanoLegible } from '../lib/imagen.js'
+import { BotonEnEspera, botonPulsado } from '../lib/carga.js'
 import PantallaCarga from '../components/PantallaCarga.jsx'
 
 const DemoContext = createContext(null)
+
+// Cada cuánto se piden los cambios que hicieron los demás técnicos.
+const SINCRONIZAR_CADA_MS = 10_000
+
+// Evita volver a dibujar las pantallas cuando la sincronización no trae cambios.
+const siCambio = (nuevo) => (anterior) =>
+  JSON.stringify(anterior) === JSON.stringify(nuevo) ? anterior : nuevo
 
 // Adaptadores: traducen la forma de la API real a la forma que ya esperan
 // las pantallas (que se escribieron primero contra datos de demostración).
@@ -57,6 +65,15 @@ function formDataPublicacion(datos) {
   if (precioNegociable !== undefined) fd.append('precioNegociable', precioNegociable ? 'true' : 'false')
   if (imagen instanceof File) fd.append('imagen', imagen)
   return fd
+}
+
+// Solo decide qué datos pedir primero; los permisos los controla el servidor.
+function rolDelToken(token) {
+  try {
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).rol
+  } catch {
+    return null
+  }
 }
 
 function aplanarUsuario(me) {
@@ -114,30 +131,58 @@ export function DemoProvider({ children }) {
   // conCarga({ titulo, pasos }, async (ctl) => ...) muestra el panel centrado
   // mientras dura la acción. ctl.paso(i) avanza al paso i, ctl.detalle(i, txt)
   // agrega un dato a un paso y ctl.progreso(pct) llena el anillo (subidas).
+  // Con `panel` el cuadro sale enseguida (entrar, subir una foto). Las demás
+  // acciones solo giran en su botón; si tardan mucho, también sale el cuadro.
   const [carga, setCarga] = useState(null)
   const idCarga = useRef(0)
 
-  const conCarga = useCallback(async ({ titulo, pasos = [] }, accion) => {
+  const conCarga = useCallback(async ({ titulo, pasos = [], panel = false, foto = null }, accion) => {
     const id = ++idCarga.current
     const actualizar = (cambio) =>
       setCarga((c) => (c && c.id === id ? { ...c, ...cambio(c) } : c))
-    setCarga({ id, titulo, pasos: pasos.map((texto) => ({ texto })), paso: 0, progreso: null })
+    setCarga({
+      id,
+      titulo,
+      panel,
+      foto,
+      origen: botonPulsado(),
+      pasos: pasos.map((texto) => ({ texto })),
+      paso: 0,
+      progreso: null,
+    })
     const ctl = {
       paso: (i) => actualizar(() => ({ paso: i, progreso: null })),
       detalle: (i, detalle) =>
         actualizar((c) => ({ pasos: c.pasos.map((p, j) => (j === i ? { ...p, detalle } : p)) })),
       progreso: (pct) => actualizar(() => ({ progreso: pct })),
     }
+    const cerrar = () => setCarga((c) => (c && c.id === id ? null : c))
     try {
-      return await accion(ctl)
-    } finally {
-      setCarga((c) => (c && c.id === id ? null : c))
+      const r = await accion(ctl)
+      if (foto && r.ok) {
+        // La foto publicada se despide con un visto; no frena lo que sigue.
+        actualizar((c) => ({ listo: true, paso: c.pasos.length }))
+        setTimeout(cerrar, 900)
+      } else cerrar()
+      return r
+    } catch (e) {
+      cerrar()
+      throw e
     }
   }, [])
 
   const aviso = useCallback((texto, tono = 'exito') => {
     const emisor = { exito: toast.success, aviso: toast.warning, error: toast.error }
     ;(emisor[tono] || toast)(texto)
+  }, [])
+
+  // Con la sincronización puede haber dos descargas de lo mismo a la vez: solo
+  // cuenta la última pedida, para que una respuesta vieja no pise un cambio recién hecho.
+  const turnos = useRef({})
+  const tomarTurno = useCallback((recurso) => {
+    const turno = (turnos.current[recurso] || 0) + 1
+    turnos.current[recurso] = turno
+    return () => turnos.current[recurso] === turno
   }, [])
 
   const cargarZonas = useCallback(async () => {
@@ -151,32 +196,36 @@ export function DemoProvider({ children }) {
   }, [])
 
   const cargarTecnicos = useCallback(async () => {
+    const vigente = tomarTurno('tecnicos')
     const r = await apiFetch('/tecnicos')
-    if (r.ok) setTecnicos(r.tecnicos.map(aplanarTecnico))
-  }, [])
+    if (r.ok && vigente()) setTecnicos(siCambio(r.tecnicos.map(aplanarTecnico)))
+  }, [tomarTurno])
 
   // El catálogo (de otros) y el inventario propio llegan por endpoints distintos;
   // se combinan en un solo array, igual de forma que lo exponía el demo.
   const cargarPublicaciones = useCallback(async () => {
+    const vigente = tomarTurno('publicaciones')
     const [otras, mias] = await Promise.all([
       apiFetch('/publicaciones'),
       apiFetch('/publicaciones/mias'),
     ])
-    setPublicaciones([
-      ...(otras.ok ? otras.publicaciones : []),
-      ...(mias.ok ? mias.publicaciones : []),
-    ])
-  }, [])
+    // Si una de las dos falla (sin señal, por ejemplo) se conserva lo que ya se
+    // veía, en vez de dejar el catálogo o el inventario vacíos.
+    if (!otras.ok || !mias.ok || !vigente()) return
+    setPublicaciones(siCambio([...otras.publicaciones, ...mias.publicaciones]))
+  }, [tomarTurno])
 
   const cargarSolicitudes = useCallback(async () => {
+    const vigente = tomarTurno('solicitudes')
     const r = await apiFetch('/solicitudes')
-    if (r.ok) setSolicitudes(r.solicitudes.map(aplanarSolicitud))
-  }, [])
+    if (r.ok && vigente()) setSolicitudes(siCambio(r.solicitudes.map(aplanarSolicitud)))
+  }, [tomarTurno])
 
   const cargarOperaciones = useCallback(async () => {
+    const vigente = tomarTurno('operaciones')
     const r = await apiFetch('/operaciones')
-    if (r.ok) setOperaciones(r.operaciones.map(aplanarOperacion))
-  }, [])
+    if (r.ok && vigente()) setOperaciones(siCambio(r.operaciones.map(aplanarOperacion)))
+  }, [tomarTurno])
 
   // Primera página (las 20 más recientes). Reemplaza lo cargado.
   const cargarNotificaciones = useCallback(async () => {
@@ -205,17 +254,22 @@ export function DemoProvider({ children }) {
   // (normalmente 0 o 1 aviso), en vez de volver a bajar todo el historial.
   const revisarNotificacionesNuevas = useCallback(async () => {
     const primera = notificacionesRef.current[0]
-    if (!primera) return cargarNotificaciones()
-    const cursor = `${new Date(primera.fecha).toISOString()}_${primera.id}`
-    const r = await apiFetch(`/notificaciones?despues=${encodeURIComponent(cursor)}`)
+    const cursor = primera && `${new Date(primera.fecha).toISOString()}_${primera.id}`
+    const r = await apiFetch(
+      `/notificaciones${cursor ? `?despues=${encodeURIComponent(cursor)}` : ''}`,
+    )
     if (!r.ok) return
     setNoLeidas(r.noLeidas)
-    if (r.notificaciones.length === 0) return
+    const ya = new Set(notificacionesRef.current.map((n) => n.id))
+    const nuevas = r.notificaciones.filter((n) => !ya.has(n.id))
+    if (nuevas.length === 0) return
     setNotificaciones((lista) => {
-      const ya = new Set(lista.map((n) => n.id))
-      return [...r.notificaciones.filter((n) => !ya.has(n.id)), ...lista]
+      const enLista = new Set(lista.map((n) => n.id))
+      return [...nuevas.filter((n) => !enLista.has(n.id)), ...lista]
     })
-  }, [cargarNotificaciones])
+    // También como aviso emergente, para enterarse sin mirar la campana.
+    nuevas.slice(0, 3).forEach((n) => toast.info(n.titulo, { description: n.detalle, duration: 8000 }))
+  }, [])
 
   // Para la pestaña "Sin leer", que pagina su propia lista.
   const pedirNotificaciones = useCallback(({ antes, soloNoLeidas } = {}) => {
@@ -248,29 +302,35 @@ export function DemoProvider({ children }) {
   )
 
   // --- Panel de administración ---------------------------------------------
+  // Como /categorias, pero con la cantidad de publicaciones de cada una.
+  const cargarAdminCategorias = useCallback(async () => {
+    const r = await apiFetch('/admin/categorias')
+    if (r.ok) setCategorias(siCambio(r.categorias))
+  }, [])
+
   const cargarAdminTecnicos = useCallback(async () => {
     const r = await apiFetch('/admin/tecnicos')
-    if (r.ok) setAdminTecnicos(r.tecnicos.map(aplanarTecnico))
+    if (r.ok) setAdminTecnicos(siCambio(r.tecnicos.map(aplanarTecnico)))
   }, [])
 
   const cargarAdminPublicaciones = useCallback(async () => {
     const r = await apiFetch('/admin/publicaciones')
-    if (r.ok) setAdminPublicaciones(r.publicaciones)
+    if (r.ok) setAdminPublicaciones(siCambio(r.publicaciones))
   }, [])
 
   const cargarAdminSolicitudes = useCallback(async () => {
     const r = await apiFetch('/admin/solicitudes')
-    if (r.ok) setAdminSolicitudes(r.solicitudes.map(aplanarSolicitud))
+    if (r.ok) setAdminSolicitudes(siCambio(r.solicitudes.map(aplanarSolicitud)))
   }, [])
 
   const cargarAdminOperaciones = useCallback(async () => {
     const r = await apiFetch('/admin/operaciones')
-    if (r.ok) setAdminOperaciones(r.operaciones.map(aplanarOperacion))
+    if (r.ok) setAdminOperaciones(siCambio(r.operaciones.map(aplanarOperacion)))
   }, [])
 
   const cargarAdminCalificaciones = useCallback(async () => {
     const r = await apiFetch('/admin/calificaciones')
-    if (r.ok) setAdminCalificaciones(r.calificaciones)
+    if (r.ok) setAdminCalificaciones(siCambio(r.calificaciones))
   }, [])
 
   const alternarComentarioCalificacion = useCallback(
@@ -286,7 +346,7 @@ export function DemoProvider({ children }) {
 
   const cargarReportes = useCallback(async () => {
     const r = await apiFetch('/admin/reportes')
-    if (r.ok) setReportes(r.reportes)
+    if (r.ok) setReportes(siCambio(r.reportes))
     return r
   }, [])
 
@@ -294,7 +354,7 @@ export function DemoProvider({ children }) {
     () =>
       Promise.all([
         cargarZonas(),
-        cargarCategorias(),
+        cargarAdminCategorias(),
         cargarAdminTecnicos(),
         cargarAdminPublicaciones(),
         cargarAdminSolicitudes(),
@@ -303,7 +363,7 @@ export function DemoProvider({ children }) {
       ]),
     [
       cargarZonas,
-      cargarCategorias,
+      cargarAdminCategorias,
       cargarAdminTecnicos,
       cargarAdminPublicaciones,
       cargarAdminSolicitudes,
@@ -331,11 +391,11 @@ export function DemoProvider({ children }) {
           aviso(r.error, 'error')
           return r
         }
-        await cargarCategorias()
+        await cargarAdminCategorias()
         aviso('Categoría creada.')
         return { ok: true }
       }),
-    [conCarga, cargarCategorias, aviso],
+    [conCarga, cargarAdminCategorias, aviso],
   )
 
   const actualizarCategoria = useCallback(
@@ -346,11 +406,11 @@ export function DemoProvider({ children }) {
           aviso(r.error, 'error')
           return r
         }
-        await cargarCategorias()
+        await cargarAdminCategorias()
         aviso('Categoría actualizada.')
         return { ok: true }
       }),
-    [conCarga, cargarCategorias, aviso],
+    [conCarga, cargarAdminCategorias, aviso],
   )
 
   const eliminarCategoria = useCallback(
@@ -361,11 +421,11 @@ export function DemoProvider({ children }) {
           aviso(r.error, 'error')
           return r
         }
-        await cargarCategorias()
+        await cargarAdminCategorias()
         aviso('Categoría eliminada.', 'aviso')
         return { ok: true }
       }),
-    [conCarga, cargarCategorias, aviso],
+    [conCarga, cargarAdminCategorias, aviso],
   )
 
   const alternarEstadoPublicacionAdmin = useCallback(
@@ -381,33 +441,67 @@ export function DemoProvider({ children }) {
     [conCarga, cargarAdminPublicaciones, aviso],
   )
 
-  // Al montar: si hay una sesión guardada (token JWT), se intenta restaurar.
+  // Al montar: si hay una sesión guardada (token JWT), se intenta restaurar. El
+  // token dice el rol, así los datos se piden a la vez que se verifica la sesión.
+  const [restaurando, setRestaurando] = useState(() => Boolean(obtenerToken()))
   useEffect(() => {
     const token = obtenerToken()
     if (!token) return
-    conCarga({ titulo: 'Abriendo tu sesión', pasos: ['Verificando tu sesión', 'Cargando tu información'] }, async (ctl) => {
-      const r = await apiFetch('/auth/me')
-      if (!r.ok) {
-        guardarToken(null)
-        return
-      }
-      ctl.paso(1)
-      await (r.usuario.rol === 'admin' ? cargarTodoAdmin() : cargarTodo())
-      setUsuario(aplanarUsuario(r.usuario))
-    })
+    const restaurar = async () => {
+      const [r] = await Promise.all([
+        apiFetch('/auth/me'),
+        rolDelToken(token) === 'admin' ? cargarTodoAdmin() : cargarTodo(),
+      ])
+      if (r.ok) setUsuario(aplanarUsuario(r.usuario))
+      else guardarToken(null)
+      setRestaurando(false)
+    }
+    restaurar()
     // Solo debe ejecutarse una vez, al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Con sesión activa, revisa cada 30s si hay notificaciones nuevas (otro
-  // técnico puede generarlas en cualquier momento, sin que recarguemos la página).
-  // El admin no tiene notificaciones (antes recibía un 403 cada 30 s).
+  // Trae lo que hicieron los demás: repuestos, solicitudes, operaciones, avisos
+  // y reputación, sin que nadie recargue la página. Se pide cada 10 s, al cambiar
+  // de pantalla y al volver a la pestaña; nunca con la pestaña oculta.
   const esTecnico = Boolean(usuarioId) && usuario?.rol !== 'admin'
+  const sincronizando = useRef(false)
+  const ultimaSincronizacion = useRef(0)
+  const sincronizar = useCallback(async () => {
+    if (!esTecnico || document.hidden || sincronizando.current) return
+    if (Date.now() - ultimaSincronizacion.current < 2000) return
+    sincronizando.current = true
+    ultimaSincronizacion.current = Date.now()
+    try {
+      await Promise.all([
+        cargarPublicaciones(),
+        cargarSolicitudes(),
+        cargarOperaciones(),
+        cargarTecnicos(),
+        revisarNotificacionesNuevas(),
+      ])
+    } finally {
+      sincronizando.current = false
+    }
+  }, [
+    esTecnico,
+    cargarPublicaciones,
+    cargarSolicitudes,
+    cargarOperaciones,
+    cargarTecnicos,
+    revisarNotificacionesNuevas,
+  ])
   useEffect(() => {
     if (!esTecnico) return
-    const id = setInterval(revisarNotificacionesNuevas, 30000)
-    return () => clearInterval(id)
-  }, [esTecnico, revisarNotificacionesNuevas])
+    const id = setInterval(sincronizar, SINCRONIZAR_CADA_MS)
+    document.addEventListener('visibilitychange', sincronizar)
+    window.addEventListener('focus', sincronizar)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', sincronizar)
+      window.removeEventListener('focus', sincronizar)
+    }
+  }, [esTecnico, sincronizar])
 
   const tecnicoPorId = useCallback((id) => tecnicos.find((t) => t.id === id), [tecnicos])
   const zonaPorId = useCallback((id) => zonas.find((z) => z.id === id), [zonas])
@@ -415,6 +509,16 @@ export function DemoProvider({ children }) {
   const publicacionPorId = useCallback(
     (id) => publicaciones.find((p) => p.id === id),
     [publicaciones],
+  )
+
+  // Repuesto de una solicitud u operación. Si el vendedor lo ocultó ya no está en
+  // el catálogo, pero la solicitud trae su propia copia.
+  const repuestoDe = useCallback(
+    (registro) =>
+      publicacionPorId(registro.publicacionId) ||
+      registro.publicacion ||
+      solicitudes.find((s) => s.id === registro.solicitudId)?.publicacion,
+    [publicacionPorId, solicitudes],
   )
 
   const disponibles = useCallback(
@@ -448,7 +552,7 @@ export function DemoProvider({ children }) {
   const iniciarSesion = useCallback(
     (correo, password) =>
       conCarga(
-        { titulo: 'Iniciando sesión', pasos: ['Verificando tus credenciales', 'Cargando tu información'] },
+        { panel: true, titulo: 'Iniciando sesión', pasos: ['Verificando tus credenciales', 'Cargando tu información'] },
         async (ctl) => {
           const r = await apiFetch('/auth/login', {
             method: 'POST',
@@ -467,7 +571,7 @@ export function DemoProvider({ children }) {
   const registrarTecnico = useCallback(
     (datos) =>
       conCarga(
-        { titulo: 'Creando tu cuenta', pasos: ['Registrando tu taller', 'Preparando tu panel'] },
+        { panel: true, titulo: 'Creando tu cuenta', pasos: ['Registrando tu taller', 'Preparando tu panel'] },
         async (ctl) => {
           const r = await apiFetch('/auth/register', { method: 'POST', body: datos, auth: false })
           if (!r.ok) return r
@@ -490,7 +594,7 @@ export function DemoProvider({ children }) {
   const restablecerPassword = useCallback(
     (token, password) =>
       conCarga(
-        { titulo: 'Cambiando tu contraseña', pasos: ['Guardando la contraseña nueva', 'Iniciando sesión'] },
+        { panel: true, titulo: 'Cambiando tu contraseña', pasos: ['Guardando la contraseña nueva', 'Iniciando sesión'] },
         async (ctl) => {
           const r = await apiFetch('/auth/restablecer-password', {
             method: 'POST',
@@ -523,6 +627,56 @@ export function DemoProvider({ children }) {
     setReportes(null)
   }, [])
 
+  // --- Cuenta ---------------------------------------------------------------
+  const actualizarPerfil = useCallback(
+    (datos) =>
+      conCarga({ titulo: 'Guardando tu perfil' }, async () => {
+        const r = await apiFetch('/tecnicos/yo', { method: 'PUT', body: datos })
+        if (!r.ok) return r
+        setUsuario((u) => ({ ...u, ...aplanarTecnico(r.tecnico) }))
+        await cargarTecnicos()
+        aviso('Perfil actualizado.')
+        return { ok: true }
+      }),
+    [conCarga, cargarTecnicos, aviso],
+  )
+
+  const cambiarPassword = useCallback(
+    (actual, nueva) =>
+      conCarga({ titulo: 'Cambiando tu contraseña' }, async () => {
+        const r = await apiFetch('/auth/password', { method: 'PATCH', body: { actual, nueva } })
+        if (r.ok) aviso('Contraseña cambiada.')
+        return r
+      }),
+    [conCarga, aviso],
+  )
+
+  // El servidor devuelve el registro ya cambiado: se muestra al instante y las
+  // listas completas se actualizan por detrás, sin hacer esperar.
+  const aplicarPublicacion = useCallback(
+    (p) => {
+      setPublicaciones((lista) =>
+        lista.some((x) => x.id === p.id)
+          ? lista.map((x) => (x.id === p.id ? { ...x, ...p } : x))
+          : [...lista, p],
+      )
+      cargarPublicaciones()
+    },
+    [cargarPublicaciones],
+  )
+  const aplicarSolicitud = useCallback(
+    (s) => {
+      setSolicitudes((lista) =>
+        lista.some((x) => x.id === s.id)
+          ? lista.map((x) => (x.id === s.id ? aplanarSolicitud({ ...x, ...s }) : x))
+          : [aplanarSolicitud(s), ...lista],
+      )
+      cargarSolicitudes()
+      cargarPublicaciones()
+    },
+    [cargarSolicitudes, cargarPublicaciones],
+  )
+
   // --- Inventario ---------------------------------------------------------
   // Guardar con foto: optimizar en el navegador → subir (con % real) → guardar.
   // Sin foto nueva (p. ej. solo cambiar cantidad), solo el último paso.
@@ -532,7 +686,9 @@ export function DemoProvider({ children }) {
       const pasos = conFoto
         ? ['Optimizando la foto', 'Subiendo la foto', 'Guardando en el catálogo']
         : ['Guardando los cambios']
-      return conCarga({ titulo, pasos }, async (ctl) => {
+      const foto = conFoto ? URL.createObjectURL(datos.imagen) : null
+      if (foto) setTimeout(() => URL.revokeObjectURL(foto), 120_000)
+      return conCarga({ titulo, pasos, panel: conFoto, foto }, async (ctl) => {
         let imagen = datos.imagen
         if (conFoto) {
           const opt = await optimizarImagen(datos.imagen)
@@ -560,12 +716,11 @@ export function DemoProvider({ children }) {
           if (pct >= 100) ctl.paso(2)
         })
         if (!r.ok) return r
-        ctl.paso(pasos.length - 1)
-        await cargarPublicaciones()
+        aplicarPublicacion(r.publicacion)
         return r
       })
     },
-    [conCarga, cargarPublicaciones],
+    [conCarga, aplicarPublicacion],
   )
 
   const crearPublicacion = useCallback(
@@ -615,12 +770,12 @@ export function DemoProvider({ children }) {
       conCarga({ titulo: 'Actualizando la publicación' }, async () => {
         const r = await apiFetch(`/publicaciones/${id}/estado`, { method: 'PATCH' })
         if (!r.ok) return aviso(r.error, 'error')
-        await cargarPublicaciones()
+        aplicarPublicacion(r.publicacion)
         aviso(
           r.publicacion.estado === 'activa' ? 'Publicación reactivada.' : 'Publicación desactivada.',
         )
       }),
-    [conCarga, cargarPublicaciones, aviso],
+    [conCarga, aplicarPublicacion, aviso],
   )
 
   // --- Solicitudes ----------------------------------------------------------
@@ -632,7 +787,7 @@ export function DemoProvider({ children }) {
         const r = await llamar()
         if (!r.ok) return r
         ctl.paso(pasos.length - 1)
-        await recargar()
+        await recargar(r)
         return r
       }),
     [conCarga],
@@ -642,19 +797,25 @@ export function DemoProvider({ children }) {
     async ({ publicacionId, cantidad, modalidadEntrega, nota }) => {
       const r = await accionConRecarga(
         'Enviando tu solicitud',
-        ['Reservando tu pedido con el vendedor', 'Actualizando tus solicitudes'],
+        ['Enviando tu pedido al vendedor', 'Actualizando tus solicitudes'],
         () =>
           apiFetch('/solicitudes', {
             method: 'POST',
             body: { publicacionId, cantidad, modalidadEntrega, nota },
           }),
-        () => Promise.all([cargarSolicitudes(), cargarPublicaciones()]),
+        (r) =>
+          aplicarSolicitud({
+            ...r.solicitud,
+            publicacion: publicaciones.find((p) => p.id === publicacionId),
+            comprador: usuario,
+            vendedor: tecnicos.find((x) => x.id === r.solicitud.vendedorId),
+          }),
       )
       if (!r.ok) return r
       aviso('Solicitud enviada. El vendedor recibirá una notificación interna.')
       return { ok: true, id: r.solicitud.id }
     },
-    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, aviso],
+    [accionConRecarga, aplicarSolicitud, publicaciones, tecnicos, usuario, aviso],
   )
 
   const responderSolicitud = useCallback(
@@ -664,7 +825,7 @@ export function DemoProvider({ children }) {
         acepta ? 'Aceptando la solicitud' : 'Rechazando la solicitud',
         [acepta ? 'Reservando las unidades' : 'Registrando tu respuesta', 'Actualizando tus solicitudes'],
         () => apiFetch(`/solicitudes/${solicitudId}/${acepta ? 'aceptar' : 'rechazar'}`, { method: 'PATCH' }),
-        () => Promise.all([cargarSolicitudes(), cargarPublicaciones()]),
+        (r) => aplicarSolicitud(r.solicitud),
       )
       if (!r.ok) return r
       aviso(
@@ -673,41 +834,41 @@ export function DemoProvider({ children }) {
       )
       return { ok: true }
     },
-    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, aviso],
+    [accionConRecarga, aplicarSolicitud, aviso],
   )
 
   const cancelarSolicitud = useCallback(
     async (solicitudId) => {
       const r = await accionConRecarga(
         'Cancelando la solicitud',
-        ['Liberando las unidades reservadas', 'Actualizando tus solicitudes'],
+        ['Avisando a la otra parte', 'Actualizando tus solicitudes'],
         () => apiFetch(`/solicitudes/${solicitudId}/cancelar`, { method: 'PATCH' }),
-        () => Promise.all([cargarSolicitudes(), cargarPublicaciones()]),
+        (r) => aplicarSolicitud(r.solicitud),
       )
       if (!r.ok) return r
-      aviso('Solicitud cancelada. Se liberaron las unidades reservadas.', 'aviso')
+      aviso('Solicitud cancelada.', 'aviso')
       return { ok: true }
     },
-    [accionConRecarga, cargarSolicitudes, cargarPublicaciones, aviso],
+    [accionConRecarga, aplicarSolicitud, aviso],
   )
 
   const guardarCoordinacion = useCallback(
     async (solicitudId, coordinacion) => {
       const r = await accionConRecarga(
-        'Guardando la coordinación',
-        ['Registrando fecha y hora de entrega', 'Avisando a la otra parte'],
+        'Guardando el día de entrega',
+        ['Registrando el día', 'Avisando a la otra parte'],
         () =>
           apiFetch(`/solicitudes/${solicitudId}/coordinacion`, {
             method: 'PATCH',
             body: coordinacion,
           }),
-        cargarSolicitudes,
+        (r) => aplicarSolicitud(r.solicitud),
       )
       if (!r.ok) return r
-      aviso('Datos de coordinación guardados.')
+      aviso('Día de entrega guardado. Le avisamos a la otra parte.')
       return { ok: true }
     },
-    [accionConRecarga, cargarSolicitudes, aviso],
+    [accionConRecarga, aplicarSolicitud, aviso],
   )
 
   const confirmarEntrega = useCallback(
@@ -799,6 +960,7 @@ export function DemoProvider({ children }) {
     // estado
     usuario,
     usuarioId,
+    restaurando,
     publicaciones,
     solicitudes,
     operaciones,
@@ -809,6 +971,8 @@ export function DemoProvider({ children }) {
     zonaPorId,
     categoriaPorId,
     publicacionPorId,
+    repuestoDe,
+    sincronizar,
     disponibles,
     estadoPublicacion,
     // acciones
@@ -817,6 +981,8 @@ export function DemoProvider({ children }) {
     solicitarRecuperacion,
     restablecerPassword,
     cerrarSesion,
+    actualizarPerfil,
+    cambiarPassword,
     crearPublicacion,
     actualizarPublicacion,
     alternarEstadoPublicacion,
@@ -840,7 +1006,7 @@ export function DemoProvider({ children }) {
     adminSolicitudes,
     adminOperaciones,
     reportes,
-    cargarCategorias,
+    cargarAdminCategorias,
     cargarAdminTecnicos,
     cargarAdminPublicaciones,
     cargarAdminSolicitudes,
@@ -858,7 +1024,9 @@ export function DemoProvider({ children }) {
 
   return (
     <DemoContext.Provider value={value}>
-      {children}
+      <BotonEnEspera.Provider value={carga && !carga.listo ? carga.origen : null}>
+        {children}
+      </BotonEnEspera.Provider>
       <PantallaCarga carga={carga} />
     </DemoContext.Provider>
   )

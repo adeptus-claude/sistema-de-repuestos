@@ -1,0 +1,10 @@
+// Un solo archivo para todo el panel: se descarga únicamente al entrar como administrador.
+export { default as AdminLayout } from '../../layout/AdminLayout'
+export { default as AdminReportes } from './AdminReportes'
+export { default as AdminTecnicos } from './AdminTecnicos'
+export { default as AdminCategorias } from './AdminCategorias'
+export { default as AdminPublicaciones } from './AdminPublicaciones'
+export { default as AdminSolicitudes } from './AdminSolicitudes'
+export { default as AdminOperaciones } from './AdminOperaciones'
+export { default as AdminCalificaciones } from './AdminCalificaciones'
+export { default as AdminCuenta } from './AdminCuenta'

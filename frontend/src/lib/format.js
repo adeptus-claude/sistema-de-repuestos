@@ -64,11 +64,14 @@ export const ETIQUETA_SOLICITUD = {
 }
 
 export const ETIQUETA_OPERACION = {
-  pendiente_entrega: 'Pendiente de entrega',
-  en_proceso: 'En proceso',
+  pendiente_entrega: 'Falta acordar el día',
+  en_proceso: 'Día acordado',
   finalizada: 'Finalizada',
   no_concretada: 'No concretada',
 }
+
+/** Cómo se llama una entrega terminada para cada parte. */
+export const etiquetaCierre = (soyVendedor) => (soyVendedor ? 'Vendido' : 'Comprado')
 
 /** Mapea un estado del dominio al tono semántico de los badges. */
 export function tonoEstado(estado) {

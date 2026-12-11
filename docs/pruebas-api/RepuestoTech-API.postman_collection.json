@@ -1,0 +1,44 @@
+{
+  "info": {
+    "name": "RepuestoTech - Parte D (Nicolás)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://api.adeptusclaude.lat" },
+    { "key": "token", "value": "PEGA_AQUI_EL_TOKEN_DEL_LOGIN" }
+  ],
+  "item": [
+    {
+      "name": "1. GET health (espera 200, ok: true)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "2. POST login (espera 200 con token)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"correo\": \"carlos.mamani@demo.bo\", \"password\": \"demo1234\"}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "3a. GET publicaciones SIN token (espera 401)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/publicaciones" }
+    },
+    {
+      "name": "3b. GET publicaciones CON token (espera 200)",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/publicaciones"
+      }
+    }
+  ]
+}

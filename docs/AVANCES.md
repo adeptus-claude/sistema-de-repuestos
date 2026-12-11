@@ -59,10 +59,12 @@
 
 - [x] Cambiar la clave del administrador
 - [x] Unir los PR #20 y #21
-- [ ] Hacer público el repositorio
+- [x] Repositorio y tablero públicos
 - [x] Katerine: 12 pruebas del sitio y la API, 11 pasan (tarea #18, PR #24)
 - [x] Corregir el ancho de Inicio en el celular (error #23)
-- [ ] Unir el PR #22 a `main` para publicar la corrección
+- [x] Corregir las observaciones de Katerine: perfil propio (#25) y buscador superior (#27)
+- [x] Publicar las correcciones en `main`
+- [ ] Comprobar Inicio en el celular real (#23)
 - [x] Modelo verificado en Neon y pruebas de la base (tarea #16, Pedro y Luis)
 - [ ] Cada integrante lee el PDF y estudia su tema de teoría
 - [ ] Un solo integrante sube a Moodle `Grupo_3_RepuestoTech_UT5_UT6.pdf` y `Grupo_3_RepuestoTech_BD.sql`

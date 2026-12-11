@@ -101,7 +101,7 @@ export default function EnviarSolicitud() {
         descripcion="El vendedor recibirá una notificación interna y podrá aceptar o rechazar tu solicitud."
       />
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardTitle
             icon="assignment"
@@ -118,7 +118,7 @@ export default function EnviarSolicitud() {
           )}
 
           <form onSubmit={enviar} className="flex flex-col gap-space-lg">
-            <div className="grid gap-space-md sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
               <Field
                 label="Cantidad solicitada"
                 required
@@ -143,7 +143,7 @@ export default function EnviarSolicitud() {
               <legend className="font-label-md text-label-md text-on-surface-variant mb-space-xs">
                 Modalidad de entrega preferida <span className="text-error">*</span>
               </legend>
-              <div className="grid gap-space-sm sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-space-sm sm:grid-cols-2">
                 {[
                   {
                     v: 'presencial',

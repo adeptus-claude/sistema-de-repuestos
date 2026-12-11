@@ -93,7 +93,7 @@ export default function MiInventario() {
         }
       />
 
-      <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon="inventory_2" etiqueta="Publicaciones" valor={mias.length} />
         <Stat icon="check_circle" etiqueta="Unidades disponibles" valor={unidades} tono="exito" />
         <Stat icon="lock_clock" etiqueta="Unidades reservadas" valor={reservadas} tono="aviso" />
@@ -107,7 +107,7 @@ export default function MiInventario() {
 
       <Card padded={false}>
         <div className="p-space-lg flex flex-col gap-space-md border-b border-outline-variant">
-          <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
             <div className="relative flex items-center xl:col-span-2">
               <Icon
                 name="search"

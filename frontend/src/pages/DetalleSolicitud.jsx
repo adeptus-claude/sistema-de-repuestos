@@ -280,7 +280,7 @@ export default function DetalleSolicitud() {
         </Alerta>
       )}
 
-      <div className="grid gap-space-lg xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <div className="xl:col-span-2 flex flex-col gap-space-lg">
           <Card>
             <CardTitle icon="inventory_2" title="Repuesto solicitado" />
@@ -362,7 +362,7 @@ export default function DetalleSolicitud() {
                     ? `Recoges en el taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
                     : `El vendedor lo envía desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
                 </Dato>
-                <div className="grid gap-space-md sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                   <Field label="Fecha" required>
                     <Input
                       type="date"
@@ -402,7 +402,7 @@ export default function DetalleSolicitud() {
                 </p>
               </form>
             ) : (
-              <div className="grid gap-space-md sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                 <Dato etiqueta="Lugar de entrega" className="sm:col-span-2">
                   {solicitud.modalidadEntrega === 'presencial'
                     ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`

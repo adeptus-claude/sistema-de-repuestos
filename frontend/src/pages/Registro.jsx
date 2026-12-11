@@ -124,7 +124,7 @@ export default function Registro() {
         )}
 
         <form onSubmit={enviar} className="flex flex-col gap-space-lg">
-          <div className="grid gap-space-md sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
             <Field label="Correo electrónico" required error={errores.correo}>
               <Input
                 type="email"

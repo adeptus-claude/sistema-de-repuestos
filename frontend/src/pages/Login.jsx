@@ -38,7 +38,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
       {/* Panel de marca */}
       <div className="hidden lg:flex flex-col bg-inverse-surface text-inverse-on-surface p-space-xl gap-space-lg">
         <div className="flex items-center gap-space-sm">

@@ -63,7 +63,7 @@ export default function Operaciones() {
         descripcion="Historial de compras y ventas concretadas. Una operación se registra cuando el vendedor confirma la entrega."
       />
 
-      <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon="shopping_cart" etiqueta="Compras" valor={compras.length} />
         <Stat icon="sell" etiqueta="Ventas" valor={ventas.length} tono="exito" />
         <Stat

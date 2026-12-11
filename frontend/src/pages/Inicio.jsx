@@ -102,7 +102,7 @@ export default function Inicio() {
         </Alerta>
       )}
 
-      <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           icon="inventory_2"
           etiqueta="Unidades disponibles"

@@ -28,6 +28,11 @@
     letter-spacing: normal;
     text-transform: none;
     display: inline-block;
+    /* Mientras carga la fuente, el nombre del ícono es texto normal: sin este
+       límite ensancha la página en el celular. */
+    width: 1em;
+    flex-shrink: 0;
+    overflow: clip;
     white-space: nowrap;
     word-wrap: normal;
     direction: ltr;
@@ -112,4 +117,85 @@
 .leaflet-container {
   font-family: 'Inter', sans-serif;
   background: #eff4ff;
+  /* Las capas de Leaflet usan z-index de hasta 1000: se encierran aquí para que
+     el mapa no tape el menú, los avisos ni las ventanas. */
+  isolation: isolate;
+}
+
+/* Con el menú lateral abierto en el celular, el fondo no se desplaza. */
+@media (max-width: 1023px) {
+  body:has(aside[data-abierto='true']) {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Safari de iPhone acerca la pantalla al tocar un campo de menos de 16px. */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  input::placeholder {
+    font-size: 14px;
+  }
+
+  /* Tablas: en el celular cada fila es una ficha con el nombre de cada dato,
+     para ver todo sin desplazarse a los lados. */
+  .tabla table,
+  .tabla tbody {
+    display: block;
+  }
+  .tabla thead {
+    display: none;
+  }
+  .tabla tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 12px 16px;
+    padding: 16px;
+  }
+  .tabla td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tabla td[data-ancho='completo'] {
+    grid-column: 1 / -1;
+  }
+  .tabla td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #737686;
+  }
+  .tabla td .truncate {
+    max-width: none;
+    white-space: normal;
+  }
+  .tabla td:empty {
+    display: none;
+  }
+  /* Botones de la fila, alineados a la izquierda. */
+  .tabla td[data-ancho='completo'] > .justify-end {
+    justify-content: flex-start;
+  }
+  /* La flecha de "abrir" va en la esquina y no ocupa una línea. */
+  .tabla td:has(> .mso:only-child) {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+  }
+  .tabla td:has(> .mso:only-child)::before {
+    content: none;
+  }
 }

@@ -25,6 +25,7 @@ export default function AdminSidebar({ abierto, onCerrar }) {
         />
       )}
       <aside
+        data-abierto={abierto}
         className={`fixed left-0 top-0 h-full w-64 bg-inverse-surface text-inverse-on-surface z-50 flex flex-col justify-between overflow-y-auto transition-transform lg:translate-x-0 ${
           abierto ? 'translate-x-0' : '-translate-x-full'
         }`}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useState } from 'react'
 import NumberFlow from '@number-flow/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { sinMovimiento } from '../lib/movimiento'
@@ -220,10 +220,15 @@ export function EmptyState({ icon = 'inbox', titulo, detalle, action }) {
   )
 }
 
+const ColumnasTabla = createContext([])
+
+// En el celular ocupan toda la línea de la ficha; el resto va de a dos.
+const ANCHO_COMPLETO = ['Repuesto', 'Contraparte', 'Correo', 'Comentario', 'Acciones', '']
+
 export function Table({ columnas, children, className = '', bodyRef }) {
   return (
     <div
-      className={`relative w-full overflow-x-auto [scrollbar-width:thin] ${className}`}
+      className={`tabla relative w-full overflow-x-auto [scrollbar-width:thin] ${className}`}
       tabIndex={0}
       role="region"
       aria-label="Tabla desplazable"
@@ -242,16 +247,18 @@ export function Table({ columnas, children, className = '', bodyRef }) {
           </tr>
         </thead>
         <tbody ref={bodyRef} className="[&_tr:last-child]:border-0">
-          {children}
+          <ColumnasTabla.Provider value={columnas}>{children}</ColumnasTabla.Provider>
         </tbody>
       </table>
     </div>
   )
 }
 
-export function Td({ children, align, className = '' }) {
+export function Td({ children, align, className = '', etiqueta, ancho }) {
   return (
     <td
+      data-label={etiqueta}
+      data-ancho={ancho}
       className={`px-space-sm py-space-sm font-body-md text-body-md text-on-surface align-middle whitespace-nowrap ${align === 'right' ? 'text-right' : ''} ${className}`}
     >
       {children}
@@ -260,12 +267,20 @@ export function Td({ children, align, className = '' }) {
 }
 
 export function Tr({ children, onClick, className = '' }) {
+  const columnas = useContext(ColumnasTabla)
   return (
     <tr
       onClick={onClick}
       className={`border-b border-outline-variant/60 transition-colors ${onClick ? 'cursor-pointer hover:bg-surface-container-low' : ''} ${className}`}
     >
-      {children}
+      {Children.map(children, (celda, i) => {
+        const label = columnas[i]?.label ?? ''
+        if (!isValidElement(celda)) return celda
+        return cloneElement(celda, {
+          etiqueta: label && label !== 'Acciones' ? label : undefined,
+          ancho: i === 0 || ANCHO_COMPLETO.includes(label) ? 'completo' : undefined,
+        })
+      })}
     </tr>
   )
 }
@@ -293,14 +308,14 @@ export function Modal({ abierto, onClose, titulo, children, footer, ancho = 'max
       transition={{ duration: 0.15 }}
     >
       <motion.div
-        className={`w-full ${ancho} bg-surface-container-lowest rounded-xl border border-outline-variant/70 shadow-level3 overflow-hidden`}
+        className={`w-full ${ancho} max-h-[calc(100dvh-2rem)] flex flex-col bg-surface-container-lowest rounded-xl border border-outline-variant/70 shadow-level3 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
         initial={quieto ? false : { opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={quieto ? undefined : { opacity: 0, scale: 0.98, y: 6 }}
         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       >
-        <header className="flex items-center justify-between gap-space-md px-space-lg h-14 bg-inverse-surface text-inverse-on-surface">
+        <header className="flex items-center justify-between gap-space-md px-space-lg h-14 shrink-0 bg-inverse-surface text-inverse-on-surface">
           <h2 className="font-headline-md text-headline-md">{titulo}</h2>
           <button
             type="button"
@@ -313,7 +328,7 @@ export function Modal({ abierto, onClose, titulo, children, footer, ancho = 'max
         </header>
         <div className="p-space-lg max-h-[70vh] overflow-y-auto">{children}</div>
         {footer && (
-          <footer className="flex items-center justify-end gap-space-sm px-space-lg py-space-md bg-surface border-t border-outline-variant">
+          <footer className="flex flex-wrap items-center justify-end gap-space-sm shrink-0 px-space-lg py-space-md bg-surface border-t border-outline-variant">
             {footer}
           </footer>
         )}
@@ -476,7 +491,7 @@ export function Stat({ icon, etiqueta, valor, tono = 'neutro', hint }) {
             {typeof valor === 'number' ? <NumberFlow value={valor} /> : valor}
           </p>
           {hint && (
-            <p className="font-body-sm text-body-sm text-on-surface-variant truncate">{hint}</p>
+            <p className="font-body-sm text-body-sm text-on-surface-variant sm:truncate">{hint}</p>
           )}
         </div>
       </div>

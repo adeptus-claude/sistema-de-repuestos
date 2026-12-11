@@ -190,11 +190,11 @@ export default function FormularioRepuesto({ modo = 'nuevo' }) {
         </Alerta>
       )}
 
-      <form onSubmit={enviar} className="grid gap-space-lg xl:grid-cols-3">
+      <form onSubmit={enviar} className="grid grid-cols-1 gap-space-lg xl:grid-cols-3">
         <div className="xl:col-span-2 flex flex-col gap-space-lg">
           <Card>
             <CardTitle icon="inventory_2" title="Identificación del repuesto" />
-            <div className="grid gap-space-md sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
               <Field
                 label="Nombre del repuesto"
                 required

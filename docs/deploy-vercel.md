@@ -264,8 +264,12 @@ Lo que se hizo para la tarea #17, con el resultado real de cada paso.
    emitió con `npx vercel certs issue api.adeptusclaude.lat --scope
    adeptusclaude`. Resultado: dominio válido, certificado de Let's Encrypt y
    `https://api.adeptusclaude.lat/api/health` → `{"ok":true,"zonas":5}`.
-5. **Pendiente:** cuando Luis publique `www`, revisar en la pestaña *Red* que el catálogo, el mapa y las
-   solicitudes llamen a `api.adeptusclaude.lat` con respuesta 200.
+5. **`www` en Cloudflare Pages (11 de diciembre).** Con sesión iniciada con
+   la cuenta demo de técnico, recorriendo inicio, catálogo, mapa y solicitudes,
+   el frontend de `www.adeptusclaude.lat` hace todas sus peticiones de datos a
+   `api.adeptusclaude.lat` y todas responden 200: `auth/me`, `zonas`,
+   `categorias`, `tecnicos`, `publicaciones`, `publicaciones/mias`,
+   `solicitudes`, `operaciones` y `notificaciones` (entre 244 y 534 ms).
 6. **11 de diciembre: despliegue del PR #36** (`feature/flujo-entrega`), a
    pedido de Luis y antes de unirlo a `main`. El PR no cambia la base ni agrega
    variables de entorno, y la rama ya contiene todo lo que hay en `main`. Como

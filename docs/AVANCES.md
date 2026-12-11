@@ -62,7 +62,7 @@
 - [x] Repositorio y tablero públicos
 - [x] Katerine: 12 pruebas del sitio y la API, 11 pasan (tarea #18, PR #24)
 - [x] Corregir el ancho de Inicio en el celular (error #23)
-- [x] Corregir las observaciones de Katerine: perfil propio (#25) y buscador superior (#27)
+- [x] Corregir las observaciones de Katerine: perfil propio (#25), buscador (#27, #28, #29) y cuadros de Mi inventario (#31)
 - [x] Publicar las correcciones en `main`
 - [ ] Comprobar Inicio en el celular real (#23)
 - [x] Modelo verificado en Neon y pruebas de la base (tarea #16, Pedro y Luis)

@@ -468,33 +468,43 @@ export function FotoRepuesto({ categoriaId, imagenUrl, nombre = '', className = 
   )
 }
 
-export function Stat({ icon, etiqueta, valor, tono = 'neutro', hint }) {
+/** Cuadro de cantidad. Con `onClick` es un botón y lo indica con una flecha. */
+export function Stat({ icon, etiqueta, valor, tono = 'neutro', hint, onClick }) {
   const tonos = {
     neutro: 'text-primary bg-surface-container',
     exito: 'text-[#065f46] bg-[#ecfdf5]',
     aviso: 'text-[#92400e] bg-[#fffbeb]',
     error: 'text-[#991b1b] bg-[#fef2f2]',
   }
+  const Contenedor = onClick ? 'button' : 'div'
   return (
     <Card className="flex items-center gap-space-md" padded={false}>
-      <div className="flex items-center gap-space-md p-space-lg w-full">
+      <Contenedor
+        {...(onClick && { type: 'button', onClick })}
+        className={`flex items-center gap-space-md p-space-lg w-full h-full text-left ${
+          onClick ? 'interactivo rounded-xl hover:bg-surface-container-low' : ''
+        }`}
+      >
         <span
           className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${tonos[tono]}`}
         >
           <Icon name={icon} size={22} />
         </span>
-        <div className="min-w-0">
-          <p className="font-label-md text-label-md uppercase tracking-wider text-secondary truncate">
+        <span className="min-w-0 flex-1">
+          <span className="block font-label-md text-label-md uppercase tracking-wider text-secondary truncate">
             {etiqueta}
-          </p>
-          <p className="font-headline-lg text-headline-lg text-on-surface tnum">
+          </span>
+          <span className="flex items-center gap-space-xs font-headline-lg text-headline-lg text-on-surface tnum">
             {typeof valor === 'number' ? <NumberFlow value={valor} /> : valor}
-          </p>
+            {onClick && <Icon name="arrow_downward" size={18} className="text-outline" />}
+          </span>
           {hint && (
-            <p className="font-body-sm text-body-sm text-on-surface-variant sm:truncate">{hint}</p>
+            <span className="block font-body-sm text-body-sm text-on-surface-variant sm:truncate">
+              {hint}
+            </span>
           )}
-        </div>
-      </div>
+        </span>
+      </Contenedor>
     </Card>
   )
 }

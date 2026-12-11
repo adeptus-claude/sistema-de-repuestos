@@ -266,4 +266,9 @@ Lo que se hizo para la tarea #17, con el resultado real de cada paso.
    `https://api.adeptusclaude.lat/api/health` → `{"ok":true,"zonas":5}`.
 5. **Pendiente:** cuando Luis publique `www`, revisar en la pestaña *Red* que el catálogo, el mapa y las
    solicitudes llamen a `api.adeptusclaude.lat` con respuesta 200.
+6. **11 de diciembre: despliegue del PR #36** (`feature/flujo-entrega`), a
+   pedido de Luis y antes de unirlo a `main`. El PR no cambia la base ni agrega
+   variables de entorno, y la rama ya contiene todo lo que hay en `main`. Como
+   el último commit es de Luis, se desplegó desde una rama local con este
+   registro como último commit (de Pedro, miembro del equipo de Vercel).
 

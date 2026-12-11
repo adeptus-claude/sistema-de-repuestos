@@ -67,6 +67,6 @@
 - [ ] Comprobar Inicio en el celular real (#23)
 - [x] Modelo verificado en Neon y pruebas de la base (tarea #16, Pedro y Luis)
 - [ ] Cada integrante lee el PDF y estudia su tema de teoría
-- [ ] Un solo integrante sube a Moodle `Grupo_3_RepuestoTech_UT5_UT6.pdf` y `Grupo_3_RepuestoTech_BD.sql`
+- [x] Un solo integrante sube a Moodle `Grupo_3_RepuestoTech_UT5_UT6.pdf` y `Grupo_3_RepuestoTech_BD.sql` (Luis)
 - [ ] Cuestionario respondido (15 minutos)
 - [ ] Sitio y API en línea hasta la revisión

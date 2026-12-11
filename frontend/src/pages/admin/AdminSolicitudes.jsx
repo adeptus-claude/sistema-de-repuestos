@@ -1,7 +1,13 @@
-import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { Badge, EmptyState, PageHeader, Table, Td, Tr } from '../../components/ui'
-import { codigoSolicitud, ETIQUETA_SOLICITUD, fechaHora, tonoEstado } from '../../lib/format'
+import { useRefresco } from '../../lib/refresco'
+import {
+  codigoSolicitud,
+  ETIQUETA_OPERACION,
+  ETIQUETA_SOLICITUD,
+  fechaHora,
+  tonoEstado,
+} from '../../lib/format'
 
 const COLUMNAS = [
   { label: 'Código' },
@@ -16,9 +22,7 @@ const COLUMNAS = [
 export default function AdminSolicitudes() {
   const { adminSolicitudes, cargarAdminSolicitudes } = useDemo()
 
-  useEffect(() => {
-    cargarAdminSolicitudes()
-  }, [cargarAdminSolicitudes])
+  useRefresco(cargarAdminSolicitudes)
 
   return (
     <>
@@ -48,7 +52,14 @@ export default function AdminSolicitudes() {
                 {s.cantidad}
               </Td>
               <Td>
-                <Badge tono={tonoEstado(s.estado)}>{ETIQUETA_SOLICITUD[s.estado]}</Badge>
+                <Badge tono={tonoEstado(s.estado)}>
+                  {s.entrega === 'finalizada' ? 'Entregada' : ETIQUETA_SOLICITUD[s.estado]}
+                </Badge>
+                {s.entrega && s.entrega !== 'finalizada' && (
+                  <span className="block font-label-sm text-label-sm text-outline mt-1">
+                    {ETIQUETA_OPERACION[s.entrega]}
+                  </span>
+                )}
               </Td>
               <Td className="tnum">{fechaHora(s.creadaEn)}</Td>
             </Tr>

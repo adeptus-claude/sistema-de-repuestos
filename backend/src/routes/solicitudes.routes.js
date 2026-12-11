@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { ApiError } from '../lib/apiError.js'
 import { crearNotificacion } from '../lib/notificaciones.js'
+import { errorDeFechaDeEntrega, nombreDeFecha } from '../lib/horario.js'
 import { requiereAuth, requiereTecnico } from '../middleware/auth.js'
 
 export const solicitudesRouter = Router()
@@ -11,6 +12,17 @@ function disponibles(pub) {
 }
 
 const MODALIDADES = ['presencial', 'envio']
+
+// Cambia el estado solo si la solicitud sigue como se leyó. Si dos personas
+// responden a la vez (o alguien toca dos veces el botón), la segunda recibe un
+// 409 en vez de reservar o descontar unidades dos veces.
+async function cambiarSiSigueIgual(tx, where, data, error) {
+  const { count } = await tx.solicitud.updateMany({ where, data })
+  if (count === 0) throw new ApiError(409, error)
+  return tx.solicitud.findUnique({ where: { id: where.id } })
+}
+
+const SIN_FINALIZAR = { OR: [{ entrega: null }, { entrega: { not: 'finalizada' } }] }
 
 solicitudesRouter.post('/', requiereAuth, requiereTecnico, async (req, res, next) => {
   try {
@@ -24,8 +36,15 @@ solicitudesRouter.post('/', requiereAuth, requiereTecnico, async (req, res, next
       return res.status(400).json({ ok: false, error: 'Indica una cantidad válida.' })
     }
 
-    const publicacion = await prisma.publicacion.findUnique({ where: { id: publicacionId } })
-    if (!publicacion || publicacion.estado !== 'activa') {
+    const publicacion = await prisma.publicacion.findUnique({
+      where: { id: publicacionId },
+      include: { tecnico: { select: { usuario: { select: { estado: true } } } } },
+    })
+    if (
+      !publicacion ||
+      publicacion.estado !== 'activa' ||
+      publicacion.tecnico.usuario.estado !== 'activo'
+    ) {
       return res.status(404).json({ ok: false, error: 'La publicación ya no existe.' })
     }
     if (publicacion.tecnicoId === req.tecnico.id) {
@@ -127,6 +146,13 @@ solicitudesRouter.patch('/:id/aceptar', requiereAuth, requiereTecnico, async (re
         throw new ApiError(409, 'La solicitud ya fue respondida.')
       }
 
+      const solActualizada = await cambiarSiSigueIgual(
+        tx,
+        { id: sol.id, estado: 'pendiente' },
+        { estado: 'aceptada', entrega: 'pendiente_entrega', respondidaEn: new Date() },
+        'La solicitud ya fue respondida.',
+      )
+
       // Reserva atómica: la condición y el incremento ocurren en una sola
       // instrucción SQL para que dos aceptaciones simultáneas no sobrevendan.
       const afectados = await tx.$executeRaw`
@@ -142,17 +168,12 @@ solicitudesRouter.patch('/:id/aceptar', requiereAuth, requiereTecnico, async (re
         )
       }
 
-      const solActualizada = await tx.solicitud.update({
-        where: { id: sol.id },
-        data: { estado: 'aceptada', entrega: 'pendiente_entrega', respondidaEn: new Date() },
-      })
-
       await crearNotificacion(
         tx,
         sol.compradorId,
         'solicitud_aceptada',
         'Tu solicitud fue aceptada',
-        `${req.tecnico.nombreCorto} aceptó tu solicitud de ${sol.cantidad} ${sol.cantidad === 1 ? 'unidad' : 'unidades'} de "${sol.publicacion.nombre}". Unidades reservadas.`,
+        `${req.tecnico.nombreCorto} aceptó tu solicitud de ${sol.cantidad} ${sol.cantidad === 1 ? 'unidad' : 'unidades'} de "${sol.publicacion.nombre}". Ya están reservadas: propón el día de entrega.`,
         { refSolicitudId: sol.id },
       )
 
@@ -180,10 +201,12 @@ solicitudesRouter.patch('/:id/rechazar', requiereAuth, requiereTecnico, async (r
         throw new ApiError(409, 'La solicitud ya fue respondida.')
       }
 
-      const solActualizada = await tx.solicitud.update({
-        where: { id: sol.id },
-        data: { estado: 'rechazada', entrega: null, respondidaEn: new Date() },
-      })
+      const solActualizada = await cambiarSiSigueIgual(
+        tx,
+        { id: sol.id, estado: 'pendiente' },
+        { estado: 'rechazada', entrega: null, respondidaEn: new Date() },
+        'La solicitud ya fue respondida.',
+      )
 
       await crearNotificacion(
         tx,
@@ -203,21 +226,22 @@ solicitudesRouter.patch('/:id/rechazar', requiereAuth, requiereTecnico, async (r
   }
 })
 
+// Día de entrega. El comprador lo propone y el vendedor, que conoce su taller,
+// lo confirma o define otro:
+//   entrega = pendiente_entrega + fecha  → día propuesto, falta que el vendedor confirme
+//   entrega = en_proceso                 → día acordado
+// La hora la conversan entre ellos por WhatsApp. `hora` se sigue aceptando por
+// las solicitudes que ya la tenían, pero la pantalla ya no la pide.
 solicitudesRouter.patch('/:id/coordinacion', requiereAuth, requiereTecnico, async (req, res, next) => {
   try {
     const { fecha, hora, observaciones } = req.body
-
-    if (fecha && hora) {
-      const cuando = new Date(`${fecha}T${hora}`)
-      if (Number.isNaN(cuando.getTime()) || cuando.getTime() < Date.now()) {
-        return res
-          .status(400)
-          .json({ ok: false, error: 'La fecha y hora de entrega no pueden estar en el pasado.' })
-      }
-    }
+    const indicaciones = typeof observaciones === 'string' ? observaciones.trim() || null : null
 
     const actualizada = await prisma.$transaction(async (tx) => {
-      const sol = await tx.solicitud.findUnique({ where: { id: req.params.id } })
+      const sol = await tx.solicitud.findUnique({
+        where: { id: req.params.id },
+        include: { publicacion: true, vendedor: { select: { horario: true } } },
+      })
       if (!sol) throw new ApiError(404, 'Solicitud no encontrada.')
       if (sol.compradorId !== req.tecnico.id && sol.vendedorId !== req.tecnico.id) {
         throw new ApiError(403, 'No tienes acceso a esta solicitud.')
@@ -225,26 +249,45 @@ solicitudesRouter.patch('/:id/coordinacion', requiereAuth, requiereTecnico, asyn
       if (sol.estado !== 'aceptada') {
         throw new ApiError(409, 'Solo se puede coordinar una solicitud aceptada.')
       }
+      if (sol.entrega === 'finalizada') {
+        throw new ApiError(409, 'La entrega ya fue confirmada.')
+      }
+      const error = errorDeFechaDeEntrega(fecha, sol.vendedor.horario)
+      if (error) throw new ApiError(400, error)
 
-      const solActualizada = await tx.solicitud.update({
-        where: { id: sol.id },
-        data: {
-          coordinacionFecha: fecha || null,
-          coordinacionHora: hora || null,
-          coordinacionObservaciones: observaciones || null,
-          entrega: sol.entrega === 'pendiente_entrega' ? 'en_proceso' : sol.entrega,
-        },
-      })
+      const soyVendedor = sol.vendedorId === req.tecnico.id
+      const mismoDia = sol.coordinacionFecha === fecha
+      // Cambiar solo las indicaciones no deshace un día ya acordado.
+      const entrega = soyVendedor ? 'en_proceso' : mismoDia ? sol.entrega : 'pendiente_entrega'
 
-      const otroId = sol.compradorId === req.tecnico.id ? sol.vendedorId : sol.compradorId
-      await crearNotificacion(
+      const solActualizada = await cambiarSiSigueIgual(
         tx,
-        otroId,
-        'coordinacion_actualizada',
-        'Datos de entrega actualizados',
-        `${req.tecnico.nombreCorto} registró los datos de coordinación de la solicitud.`,
-        { refSolicitudId: sol.id },
+        { id: sol.id, estado: 'aceptada', ...SIN_FINALIZAR },
+        {
+          coordinacionFecha: fecha,
+          coordinacionHora: hora || (mismoDia ? sol.coordinacionHora : null),
+          coordinacionObservaciones: indicaciones,
+          entrega,
+        },
+        'La solicitud cambió mientras la editabas. Revísala otra vez.',
       )
+
+      const dia = nombreDeFecha(fecha)
+      const yo = req.tecnico.nombreCorto
+      const repuesto = `"${sol.publicacion.nombre}"`
+      const yaAcordado = mismoDia && sol.entrega === entrega
+      const [titulo, detalle] = yaAcordado
+        ? ['Indicaciones de entrega actualizadas', `${yo} actualizó las indicaciones para la entrega de ${repuesto}.`]
+        : !soyVendedor
+          ? ['Día de entrega propuesto', `${yo} propone el ${dia} para la entrega de ${repuesto}. Confírmalo o elige otro día.`]
+          : mismoDia
+            ? ['Día de entrega confirmado', `${yo} confirmó el ${dia} para la entrega de ${repuesto}. Acuerden la hora por WhatsApp.`]
+            : ['Día de entrega definido', `${yo} definió el ${dia} para la entrega de ${repuesto}. Si no puedes, propón otro día.`]
+
+      const otroId = soyVendedor ? sol.compradorId : sol.vendedorId
+      await crearNotificacion(tx, otroId, 'coordinacion_actualizada', titulo, detalle, {
+        refSolicitudId: sol.id,
+      })
 
       return solActualizada
     })
@@ -277,17 +320,19 @@ solicitudesRouter.patch(
           throw new ApiError(409, 'La entrega ya fue confirmada.')
         }
 
+        await cambiarSiSigueIgual(
+          tx,
+          { id: sol.id, estado: 'aceptada', ...SIN_FINALIZAR },
+          { entrega: 'finalizada' },
+          'La entrega ya fue confirmada.',
+        )
+
         await tx.publicacion.update({
           where: { id: sol.publicacionId },
           data: {
             cantidadTotal: { decrement: sol.cantidad },
             cantidadReservada: { decrement: sol.cantidad },
           },
-        })
-
-        await tx.solicitud.update({
-          where: { id: sol.id },
-          data: { entrega: 'finalizada' },
         })
 
         const creada = await tx.operacion.create({
@@ -309,8 +354,8 @@ solicitudesRouter.patch(
           tx,
           sol.compradorId,
           'operacion_finalizada',
-          'Entrega confirmada',
-          `${req.tecnico.nombreCorto} confirmó la entrega de ${sol.cantidad} ${sol.cantidad === 1 ? 'unidad' : 'unidades'} de "${sol.publicacion.nombre}". La operación quedó registrada.`,
+          'Compra completada',
+          `${req.tecnico.nombreCorto} confirmó que te entregó ${sol.cantidad} ${sol.cantidad === 1 ? 'unidad' : 'unidades'} de "${sol.publicacion.nombre}". Ya está en tus compras: puedes calificar al vendedor.`,
           { refOperacionId: creada.id },
         )
 
@@ -342,6 +387,13 @@ solicitudesRouter.patch('/:id/cancelar', requiereAuth, requiereTecnico, async (r
         throw new ApiError(409, 'La solicitud ya no se puede cancelar.')
       }
 
+      const solActualizada = await cambiarSiSigueIgual(
+        tx,
+        { id: sol.id, estado: sol.estado, ...SIN_FINALIZAR },
+        { estado: 'cancelada', entrega: null },
+        'La solicitud cambió mientras la cancelabas. Revísala otra vez.',
+      )
+
       if (sol.estado === 'aceptada') {
         await tx.$executeRaw`
           UPDATE "Publicacion"
@@ -350,18 +402,13 @@ solicitudesRouter.patch('/:id/cancelar', requiereAuth, requiereTecnico, async (r
         `
       }
 
-      const solActualizada = await tx.solicitud.update({
-        where: { id: sol.id },
-        data: { estado: 'cancelada', entrega: null },
-      })
-
       const otroId = sol.compradorId === req.tecnico.id ? sol.vendedorId : sol.compradorId
       await crearNotificacion(
         tx,
         otroId,
         'solicitud_cancelada',
         'Solicitud cancelada',
-        `${req.tecnico.nombreCorto} canceló la solicitud de "${sol.publicacion.nombre}". Las unidades reservadas fueron liberadas.`,
+        `${req.tecnico.nombreCorto} canceló la solicitud de "${sol.publicacion.nombre}".${sol.estado === 'aceptada' ? ' Las unidades reservadas fueron liberadas.' : ''}`,
         { refSolicitudId: sol.id },
       )
 

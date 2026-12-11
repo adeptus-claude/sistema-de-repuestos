@@ -15,7 +15,14 @@ import {
   Thumb,
   Tr,
 } from '../components/ui'
-import { bs, ETIQUETA_ENTREGA, fechaHora, plural, tonoEstado } from '../lib/format'
+import {
+  bs,
+  ETIQUETA_ENTREGA,
+  ETIQUETA_OPERACION,
+  fechaHora,
+  plural,
+  tonoEstado,
+} from '../lib/format'
 
 export default function Inicio() {
   const navigate = useNavigate()
@@ -27,7 +34,7 @@ export default function Inicio() {
     operaciones,
     misNotificaciones,
     zonaPorId,
-    publicacionPorId,
+    repuestoDe,
     tecnicoPorId,
     disponibles,
     estadoPublicacion,
@@ -47,10 +54,19 @@ export default function Inicio() {
       s.estado === 'aceptada' &&
       s.entrega !== 'finalizada',
   )
+  const porRecibir = solicitudes.filter(
+    (s) =>
+      s.compradorId === usuarioId && s.estado === 'aceptada' && s.entrega !== 'finalizada',
+  )
+  const compras = operaciones.filter(
+    (o) => o.compradorId === usuarioId && o.estado === 'finalizada',
+  )
+  const totalComprado = compras.reduce((a, o) => a + o.cantidad * o.precioPublicado, 0)
   const misEnviadas = solicitudes.filter((s) => s.compradorId === usuarioId)
   const ventas = operaciones.filter(
     (o) => o.vendedorId === usuarioId && o.estado === 'finalizada',
   )
+  const entregas = [...porEntregar, ...porRecibir]
   const totalVendido = ventas.reduce((a, o) => a + o.cantidad * o.precioPublicado, 0)
 
   return (
@@ -102,7 +118,7 @@ export default function Inicio() {
         </Alerta>
       )}
 
-      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-3">
         <Stat
           icon="inventory_2"
           etiqueta="Unidades disponibles"
@@ -133,6 +149,19 @@ export default function Inicio() {
           etiqueta="Ventas registradas"
           valor={bs(totalVendido)}
           hint={`${plural(ventas.length, 'operación finalizada', 'operaciones finalizadas')}`}
+        />
+        <Stat
+          icon="shopping_cart"
+          etiqueta="Compras registradas"
+          valor={bs(totalComprado)}
+          hint={`${plural(compras.length, 'operación finalizada', 'operaciones finalizadas')}`}
+        />
+        <Stat
+          icon="local_shipping"
+          etiqueta="Compras por recibir"
+          valor={porRecibir.length}
+          tono={porRecibir.length ? 'aviso' : 'neutro'}
+          hint="Aceptadas por el vendedor"
         />
       </div>
 
@@ -171,7 +200,7 @@ export default function Inicio() {
               ]}
             >
               {recibidasPendientes.map((s) => {
-                const pub = publicacionPorId(s.publicacionId)
+                const pub = repuestoDe(s)
                 const comp = tecnicoPorId(s.compradorId)
                 return (
                   <Tr key={s.id} onClick={() => navigate(`/solicitudes/${s.id}`)}>
@@ -220,20 +249,20 @@ export default function Inicio() {
             <div className="p-space-lg pb-space-sm">
               <CardTitle
                 icon="local_shipping"
-                title="Entregas por confirmar"
-                hint="Como vendedor, confirmas la entrega en el sistema."
+                title="Entregas pendientes"
+                hint="Lo que debes entregar y lo que vas a recibir."
               />
             </div>
-            {porEntregar.length === 0 ? (
+            {entregas.length === 0 ? (
               <EmptyState
                 icon="task_alt"
-                titulo="Nada por confirmar"
-                detalle="No tienes entregas pendientes de confirmación."
+                titulo="Nada pendiente"
+                detalle="No tienes entregas por hacer ni por recibir."
               />
             ) : (
               <ul className="divide-y divide-outline-variant/60">
-                {porEntregar.map((s) => {
-                  const pub = publicacionPorId(s.publicacionId)
+                {entregas.map((s) => {
+                  const pub = repuestoDe(s)
                   return (
                     <li key={s.id}>
                       <Link
@@ -246,11 +275,17 @@ export default function Inicio() {
                             {pub?.nombre}
                           </p>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            {s.cantidad} u. · {tecnicoPorId(s.compradorId)?.nombreCorto}
+                            {s.vendedorId === usuarioId ? 'Entregas a' : 'Recibes de'}{' '}
+                            {
+                              tecnicoPorId(
+                                s.vendedorId === usuarioId ? s.compradorId : s.vendedorId,
+                              )?.nombreCorto
+                            }{' '}
+                            · {s.cantidad} u.
                           </p>
                           <span className="mt-1 inline-block">
                             <Badge tono={tonoEstado(s.entrega)}>
-                              {s.entrega === 'en_proceso' ? 'En proceso' : 'Pendiente de entrega'}
+                              {ETIQUETA_OPERACION[s.entrega]}
                             </Badge>
                           </span>
                         </div>

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { Badge, Button, EmptyState, Estrellas, PageHeader, Table, Td, Tr } from '../../components/ui'
+import { useRefresco } from '../../lib/refresco'
 import { fechaHora } from '../../lib/format'
 
 const COLUMNAS = [
@@ -33,9 +34,7 @@ export default function AdminCalificaciones() {
     useDemo()
   const [filtro, setFiltro] = useState('todas')
 
-  useEffect(() => {
-    cargarAdminCalificaciones()
-  }, [cargarAdminCalificaciones])
+  useRefresco(cargarAdminCalificaciones)
 
   const lista = adminCalificaciones.filter((c) => {
     if (filtro === 'con-comentario') return Boolean(c.comentario)

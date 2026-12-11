@@ -13,6 +13,26 @@
   body {
     @apply bg-surface font-body-md text-body-md text-on-surface antialiased;
   }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  /* Botones sueltos y enlaces del menú: se hunden al presionar y su ícono
+     responde al mouse. <Button> e .interactivo ya tienen su propia animación. */
+  button:not([data-boton], .interactivo),
+  a .mso,
+  button:not([data-boton]) .mso {
+    transition: scale 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  button:not([data-boton], .interactivo, :disabled):active,
+  nav a:active {
+    scale: 0.96;
+  }
+  a:hover > .mso:first-child,
+  button:not([data-boton], :disabled):hover > .mso:first-child {
+    scale: 1.14;
+  }
   /* Alineación de columnas numéricas: SKU, cantidades y montos en Bs. */
   .tnum {
     font-variant-numeric: tabular-nums;
@@ -56,6 +76,46 @@
 
 .flotando {
   animation: flotar 6s ease-in-out infinite;
+}
+
+/* Lugar reservado de algo que está cargando: un brillo lo recorre. */
+@keyframes brillo {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+.esqueleto {
+  background: linear-gradient(100deg, #e5eeff 40%, #f8f9ff 50%, #e5eeff 60%) 0 0 / 220% 100%;
+  animation: brillo 1.4s linear infinite;
+}
+
+/* Franja de luz que recorre la foto mientras se prepara o se guarda. */
+@keyframes escaner {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(400%);
+  }
+}
+.escaner {
+  background: linear-gradient(to bottom, transparent, rgb(37 99 235 / 0.45), transparent);
+  animation: escaner 1.3s ease-in-out infinite;
+}
+
+@keyframes barra-superior {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+.barra-superior {
+  animation: barra-superior 1.1s ease-in-out infinite;
 }
 
 @keyframes check-aparece {
@@ -108,13 +168,22 @@
   .interactivo:active {
     transform: none;
   }
-  .check-aparece {
+  .check-aparece,
+  .esqueleto,
+  .escaner,
+  .barra-superior {
     animation: none;
+  }
+  button:active,
+  nav a:active,
+  a:hover > .mso,
+  button:hover > .mso {
+    scale: none !important;
   }
 }
 
 /* Leaflet dentro de contenedores con borde redondeado */
-.leaflet-container {
+div.leaflet-container {
   font-family: 'Inter', sans-serif;
   background: #eff4ff;
   /* Las capas de Leaflet usan z-index de hasta 1000: se encierran aquí para que

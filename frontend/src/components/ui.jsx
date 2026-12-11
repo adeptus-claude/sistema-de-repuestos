@@ -1,8 +1,18 @@
-import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useState } from 'react'
+import {
+  Children,
+  cloneElement,
+  createContext,
+  isValidElement,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+} from 'react'
 import NumberFlow from '@number-flow/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { sinMovimiento } from '../lib/movimiento'
 import { urlImagen } from '../lib/api'
+import { useBotonEnEspera } from '../lib/carga'
 
 /** Icono de Material Symbols. */
 export function Icon({ name, size = 18, fill = false, className = '' }) {
@@ -59,12 +69,29 @@ const VARIANTES_BOTON = {
     'bg-tertiary-container text-on-tertiary border border-tertiary-container shadow-xs hover:bg-tertiary hover:border-tertiary hover:shadow-level2',
 }
 
-// Al pasar el mouse: el botón sube 1 px y el ícono crece. Al presionar: se
+// Al pasar el mouse: el botón sube 2 px y el ícono crece. Al presionar: se
 // "hunde" con un pequeño rebote. Solo transformaciones (no layout), así que
 // no mueve nada alrededor.
-const ANIM_BOTON = { reposo: { y: 0, scale: 1 }, hover: { y: -1, scale: 1 }, tap: { y: 0, scale: 0.95 } }
+const ANIM_BOTON = { reposo: { y: 0, scale: 1 }, hover: { y: -2, scale: 1.02 }, tap: { y: 0, scale: 0.94 } }
 const ANIM_ICONO = { reposo: { scale: 1, rotate: 0 }, hover: { scale: 1.15, rotate: -6 }, tap: { scale: 0.9, rotate: 0 } }
 const RESORTE = { type: 'spring', stiffness: 520, damping: 26, mass: 0.6 }
+
+// Onda que nace donde se tocó el botón.
+function onda(e) {
+  const boton = e.currentTarget
+  const { left, top, width, height } = boton.getBoundingClientRect()
+  const lado = Math.max(width, height) * 2
+  const gota = document.createElement('span')
+  gota.style.cssText = `position:absolute;pointer-events:none;border-radius:50%;background:currentColor;width:${lado}px;height:${lado}px;left:${e.clientX - left - lado / 2}px;top:${e.clientY - top - lado / 2}px`
+  boton.append(gota)
+  gota.animate(
+    [
+      { transform: 'scale(0)', opacity: 0.3 },
+      { transform: 'scale(1)', opacity: 0 },
+    ],
+    { duration: 520, easing: 'ease-out' },
+  ).onfinish = () => gota.remove()
+}
 
 export function Button({
   variant = 'primary',
@@ -72,14 +99,15 @@ export function Button({
   children,
   className = '',
   type = 'button',
-  cargando = false,
+  cargando: cargandoPropio = false,
   ...rest
 }) {
+  // Si este botón inició la acción en curso, muestra la espera él mismo.
+  const id = useId()
+  const cargando = useBotonEnEspera() === id || cargandoPropio
   const soloIcono = Boolean(icon) && (children === undefined || children === null || children === false)
-  // `cargando`: para esperas cortas y locales (p. ej. "Cargar más"), donde el
-  // panel de carga de pantalla completa sería excesivo.
   const deshabilitado = Boolean(rest.disabled) || cargando
-  const clases = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 ${soloIcono ? 'w-9 px-0' : 'px-4'} rounded-md font-label-md text-label-md transition-[background-color,border-color,color,box-shadow] duration-150 outline-none disabled:pointer-events-none ${cargando ? 'disabled:opacity-80 cursor-wait' : 'disabled:opacity-50'} focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
+  const clases = `relative overflow-hidden inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap h-9 ${soloIcono ? 'w-9 px-0' : 'px-4'} rounded-md font-label-md text-label-md transition-[background-color,border-color,color,box-shadow] duration-150 outline-none disabled:pointer-events-none ${cargando ? 'disabled:opacity-80 cursor-wait' : 'disabled:opacity-50'} focus-visible:ring-[3px] focus-visible:ring-primary-container/40 ${VARIANTES_BOTON[variant]} ${className}`
   // Un botón de solo ícono necesita nombre accesible: se toma de `title`.
   const etiqueta = rest['aria-label'] || (soloIcono ? rest.title : undefined)
   const quieto = sinMovimiento()
@@ -96,6 +124,7 @@ export function Button({
     return (
       <button
         type={type}
+        data-boton={id}
         className={clases}
         aria-label={etiqueta}
         aria-busy={cargando || undefined}
@@ -110,6 +139,8 @@ export function Button({
   return (
     <motion.button
       type={type}
+      data-boton={id}
+      onPointerDown={onda}
       className={clases}
       aria-label={etiqueta}
       aria-busy={cargando || undefined}
@@ -408,9 +439,26 @@ const ICONO_CATEGORIA = {
   'cat-integrado': 'memory',
 }
 
+// Muestra un brillo en su lugar mientras descarga y luego aparece suavemente.
+function Imagen({ className = '', ...rest }) {
+  const [lista, setLista] = useState(false)
+  return (
+    <>
+      {!lista && <span className="esqueleto absolute inset-0" aria-hidden="true" />}
+      <img
+        {...rest}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLista(true)}
+        className={`${className} ${lista ? 'opacity-100' : 'opacity-0'}`}
+      />
+    </>
+  )
+}
+
 export function Thumb({ categoriaId, imagenUrl, size = 40, className = '', nombre = '' }) {
   const [falla, setFalla] = useState(false)
-  const src = imagenUrl ? urlImagen(imagenUrl) : IMAGEN_CATEGORIA[categoriaId]
+  const src = imagenUrl ? urlImagen(imagenUrl, 160) : IMAGEN_CATEGORIA[categoriaId]
 
   if (!src || falla) {
     return (
@@ -426,15 +474,14 @@ export function Thumb({ categoriaId, imagenUrl, size = 40, className = '', nombr
 
   return (
     <span
-      className={`inline-flex items-center justify-center rounded bg-surface-container-lowest border border-outline-variant/50 overflow-hidden shrink-0 ${className}`}
+      className={`relative inline-flex items-center justify-center rounded bg-surface-container-lowest border border-outline-variant/50 overflow-hidden shrink-0 ${className}`}
       style={{ width: size, height: size }}
     >
-      <img
+      <Imagen
         src={src}
         alt={nombre || 'Fotografía del repuesto'}
-        loading="lazy"
         onError={() => setFalla(true)}
-        className="w-full h-full object-contain"
+        className="w-full h-full object-contain transition-opacity duration-300"
         style={{ padding: size * 0.08 }}
       />
     </span>
@@ -444,18 +491,17 @@ export function Thumb({ categoriaId, imagenUrl, size = 40, className = '', nombr
 /** Imagen grande para fichas y detalle, con la misma proporción en toda la grilla. */
 export function FotoRepuesto({ categoriaId, imagenUrl, nombre = '', className = '' }) {
   const [falla, setFalla] = useState(false)
-  const src = imagenUrl ? urlImagen(imagenUrl) : IMAGEN_CATEGORIA[categoriaId]
+  const src = imagenUrl ? urlImagen(imagenUrl, 800) : IMAGEN_CATEGORIA[categoriaId]
   return (
     <div
       className={`relative w-full bg-white flex items-center justify-center overflow-hidden ${className}`}
     >
       {src && !falla ? (
-        <img
+        <Imagen
           src={src}
           alt={nombre || 'Fotografía del repuesto'}
-          loading="lazy"
           onError={() => setFalla(true)}
-          className="w-full h-full object-contain p-space-md transition-transform duration-300 group-hover:scale-105"
+          className="w-full h-full object-contain p-space-md transition-[transform,opacity] duration-300 group-hover:scale-105"
         />
       ) : (
         <Icon

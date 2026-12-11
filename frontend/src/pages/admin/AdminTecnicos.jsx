@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import {
   Badge,
@@ -10,6 +9,7 @@ import {
   Td,
   Tr,
 } from '../../components/ui'
+import { useRefresco } from '../../lib/refresco'
 
 const COLUMNAS = [
   { label: 'Técnico' },
@@ -24,9 +24,19 @@ const COLUMNAS = [
 export default function AdminTecnicos() {
   const { adminTecnicos, cargarAdminTecnicos, suspenderTecnico, zonaPorId } = useDemo()
 
-  useEffect(() => {
-    cargarAdminTecnicos()
-  }, [cargarAdminTecnicos])
+  useRefresco(cargarAdminTecnicos)
+
+  const cambiarEstado = (t) => {
+    const suspender = t.estado === 'activo'
+    if (
+      suspender &&
+      !window.confirm(
+        `¿Suspender a ${t.nombreCorto}? No podrá iniciar sesión y sus repuestos saldrán del catálogo.`,
+      )
+    )
+      return
+    suspenderTecnico(t.id)
+  }
 
   return (
     <>
@@ -43,7 +53,7 @@ export default function AdminTecnicos() {
             <Tr key={t.id}>
               <Td>
                 <p className="font-label-md text-label-md text-on-surface">{t.nombreCorto}</p>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">{t.taller}</p>
+                <p className="font-body-sm text-body-sm text-on-surface-variant">{t.celular}</p>
               </Td>
               <Td>{t.correo}</Td>
               <Td>{t.taller}</Td>
@@ -60,7 +70,7 @@ export default function AdminTecnicos() {
                 <Button
                   variant={t.estado === 'activo' ? 'danger' : 'secondary'}
                   icon={t.estado === 'activo' ? 'block' : 'check_circle'}
-                  onClick={() => suspenderTecnico(t.id)}
+                  onClick={() => cambiarEstado(t)}
                 >
                   {t.estado === 'activo' ? 'Suspender' : 'Reactivar'}
                 </Button>

@@ -150,13 +150,20 @@ export default function PerfilTecnico() {
           </span>
         }
         acciones={
-          <Button
-            variant="secondary"
-            icon="distance"
-            onClick={() => navigate(`/mapa?tecnico=${tecnico.id}`)}
-          >
-            Ver puesto en el mapa
-          </Button>
+          <>
+            {esPropio && (
+              <Button icon="edit" onClick={() => navigate('/perfil/editar')}>
+                Editar perfil
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              icon="distance"
+              onClick={() => navigate(`/mapa?tecnico=${tecnico.id}`)}
+            >
+              Ver puesto en el mapa
+            </Button>
+          </>
         }
       />
 

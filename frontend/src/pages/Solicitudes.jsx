@@ -23,6 +23,7 @@ import {
   ETIQUETA_ENTREGA,
   ETIQUETA_OPERACION,
   ETIQUETA_SOLICITUD,
+  etiquetaCierre,
   fechaHora,
   tonoEstado,
 } from '../lib/format'
@@ -32,7 +33,7 @@ export default function Solicitudes() {
   const {
     usuarioId,
     solicitudes,
-    publicacionPorId,
+    repuestoDe,
     tecnicoPorId,
     responderSolicitud,
     disponibles,
@@ -60,7 +61,9 @@ export default function Solicitudes() {
   )
 
   const base = pestania === 'recibidas' ? recibidas : enviadas
-  const lista = estado ? base.filter((s) => s.estado === estado) : base
+  // Una solicitud terminada sigue «aceptada» en la base; aquí se muestra aparte.
+  const estadoVisible = (s) => (s.entrega === 'finalizada' ? 'finalizada' : s.estado)
+  const lista = estado ? base.filter((s) => estadoVisible(s) === estado) : base
 
   const pendientesRecibidas = recibidas.filter((s) => s.estado === 'pendiente').length
   const pendientesEnviadas = enviadas.filter((s) => s.estado === 'pendiente').length
@@ -122,7 +125,8 @@ export default function Solicitudes() {
             >
               <option value="">Todos los estados</option>
               <option value="pendiente">Pendientes</option>
-              <option value="aceptada">Aceptadas</option>
+              <option value="aceptada">Aceptadas, por entregar</option>
+              <option value="finalizada">{pestania === 'recibidas' ? 'Vendidas' : 'Compradas'}</option>
               <option value="rechazada">Rechazadas</option>
               <option value="cancelada">Canceladas</option>
             </Select>
@@ -164,7 +168,7 @@ export default function Solicitudes() {
             ]}
           >
             {lista.map((s) => {
-              const pub = publicacionPorId(s.publicacionId)
+              const pub = repuestoDe(s)
               const otro = tecnicoPorId(
                 pestania === 'recibidas' ? s.compradorId : s.vendedorId,
               )
@@ -207,9 +211,13 @@ export default function Solicitudes() {
                   </Td>
                   <Td>
                     <span className="flex flex-col items-start gap-1">
-                      <Badge tono={tonoEstado(s.estado)}>{ETIQUETA_SOLICITUD[s.estado]}</Badge>
+                      <Badge tono={tonoEstado(s.estado)}>
+                        {s.entrega === 'finalizada'
+                          ? etiquetaCierre(pestania === 'recibidas')
+                          : ETIQUETA_SOLICITUD[s.estado]}
+                      </Badge>
                       <span className="font-label-sm text-label-sm text-outline">
-                        {s.entrega
+                        {s.entrega && s.entrega !== 'finalizada'
                           ? ETIQUETA_OPERACION[s.entrega]
                           : ETIQUETA_ENTREGA[s.modalidadEntrega]}
                       </span>
@@ -286,7 +294,7 @@ export default function Solicitudes() {
             )}
 
             {(() => {
-              const pub = publicacionPorId(confirmando.solicitud.publicacionId)
+              const pub = repuestoDe(confirmando.solicitud)
               const comp = tecnicoPorId(confirmando.solicitud.compradorId)
               const libres = disponibles(pub)
               return (

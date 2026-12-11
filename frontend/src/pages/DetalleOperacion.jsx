@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext'
+import Contraparte from '../components/Contraparte'
+import { diaLargo } from '../lib/horario'
 import {
   Alerta,
   Badge,
@@ -13,7 +15,6 @@ import {
   Icon,
   FotoRepuesto,
   PageHeader,
-  Reputacion,
   SelectorEstrellas,
   Textarea,
 } from '../components/ui'
@@ -23,6 +24,7 @@ import {
   codigoSolicitud,
   ETIQUETA_ENTREGA,
   ETIQUETA_OPERACION,
+  etiquetaCierre,
   fechaHora,
   tonoEstado,
 } from '../lib/format'
@@ -152,9 +154,8 @@ export default function DetalleOperacion() {
     usuarioId,
     operaciones,
     solicitudes,
-    publicacionPorId,
+    repuestoDe,
     tecnicoPorId,
-    zonaPorId,
     categoriaPorId,
   } = useDemo()
 
@@ -172,11 +173,13 @@ export default function DetalleOperacion() {
     )
   }
 
-  const pub = publicacionPorId(op.publicacionId)
+  const pub = repuestoDe(op)
   const solicitud = solicitudes.find((s) => s.id === op.solicitudId)
   const vendedor = tecnicoPorId(op.vendedorId)
   const comprador = tecnicoPorId(op.compradorId)
   const soyVendedor = op.vendedorId === usuarioId
+  const otro = soyVendedor ? comprador : vendedor
+  const yo = soyVendedor ? vendedor : comprador
   const total = op.cantidad * op.precioPublicado
 
   return (
@@ -194,10 +197,7 @@ export default function DetalleOperacion() {
         titulo={`Operación ${codigoOperacion(op)}`}
         descripcion={
           <span className="flex items-center gap-space-sm flex-wrap">
-            <Badge tono={tonoEstado(op.estado)}>{ETIQUETA_OPERACION[op.estado]}</Badge>
-            <Badge tono={soyVendedor ? 'info' : 'neutro'}>
-              {soyVendedor ? 'Venta registrada' : 'Compra registrada'}
-            </Badge>
+            <Badge tono={tonoEstado(op.estado)}>{op.estado === 'finalizada' ? etiquetaCierre(soyVendedor) : ETIQUETA_OPERACION[op.estado]}</Badge>
             <span className="text-outline">·</span>
             <span>{fechaHora(op.fecha)}</span>
           </span>
@@ -275,7 +275,7 @@ export default function DetalleOperacion() {
           </Card>
 
           {op.estado === 'finalizada' && (
-            <TarjetaCalificaciones op={op} otro={soyVendedor ? comprador : vendedor} />
+            <TarjetaCalificaciones op={op} otro={otro} />
           )}
 
           {solicitud?.coordinacion && (
@@ -287,8 +287,9 @@ export default function DetalleOperacion() {
                     ? `Taller del vendedor: ${vendedor?.taller} — ${vendedor?.direccion}`
                     : `Envío desde: ${vendedor?.taller} — ${vendedor?.direccion}`}
                 </Dato>
-                <Dato etiqueta="Fecha y hora acordadas">
-                  {solicitud.coordinacion.fecha} · {solicitud.coordinacion.hora}
+                <Dato etiqueta="Día acordado">
+                  {diaLargo(solicitud.coordinacion.fecha)}
+                  {solicitud.coordinacion.hora && `, ${solicitud.coordinacion.hora}`}
                 </Dato>
                 <Dato etiqueta="Observaciones" className="sm:col-span-2">
                   {solicitud.coordinacion.observaciones || '—'}
@@ -299,37 +300,11 @@ export default function DetalleOperacion() {
         </div>
 
         <div className="flex flex-col gap-space-lg">
-          <Card>
-            <CardTitle icon="group" title="Participantes" />
-            <div className="flex flex-col gap-space-lg">
-              {[
-                { rol: 'Vendedor', t: vendedor, yo: soyVendedor },
-                { rol: 'Comprador', t: comprador, yo: !soyVendedor },
-              ].map((p) => (
-                <div key={p.rol} className="flex flex-col gap-space-xs">
-                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary flex items-center gap-space-xs">
-                    {p.rol}
-                    {p.yo && <Badge tono="info">Tú</Badge>}
-                  </span>
-                  <span className="font-headline-sm text-headline-sm text-on-surface">
-                    {p.t?.taller}
-                  </span>
-                  <span className="font-body-sm text-body-sm text-on-surface-variant">
-                    {p.t?.nombreCorto}
-                  </span>
-                  <Reputacion reputacion={p.t?.reputacion} />
-                  <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
-                    <Icon name="location_on" size={16} className="text-outline" />
-                    {zonaPorId(p.t?.zonaId)?.nombre}
-                  </span>
-                  <span className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs tnum">
-                    <Icon name="call" size={16} className="text-outline" />
-                    {p.t?.celular}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <Contraparte
+            tecnico={otro}
+            rol={soyVendedor ? 'Comprador' : 'Vendedor'}
+            mensaje={`Hola ${otro?.nombres}, soy ${yo?.nombreCorto} de ${yo?.taller}. Te escribo por la operación ${codigoOperacion(op)} de RepuestoTech: ${op.skuNombre}.`}
+          />
 
           <Card>
             <CardTitle icon="fact_check" title="Registro del sistema" />

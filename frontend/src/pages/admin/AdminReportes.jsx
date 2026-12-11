@@ -1,23 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useDemo } from '../../context/DemoContext'
 import { Alerta, Card, PageHeader, Stat } from '../../components/ui'
 import { bs } from '../../lib/format'
+import { useRefresco } from '../../lib/refresco'
 
 export default function AdminReportes() {
   const { reportes, cargarReportes } = useDemo()
   const [error, setError] = useState('')
-  const [cargando, setCargando] = useState(true)
 
-  useEffect(() => {
-    cargarReportes()
-      .then((r) => {
-        if (r && r.ok === false) setError(r.error || 'No se pudieron cargar los reportes.')
-      })
-      .catch(() => setError('No se pudo conectar con el servidor.'))
-      .finally(() => setCargando(false))
+  const cargar = useCallback(async () => {
+    const r = await cargarReportes()
+    setError(r.ok ? '' : r.error || 'No se pudieron cargar los reportes.')
   }, [cargarReportes])
+  useRefresco(cargar)
 
-  if (error) {
+  // Si falla una actualización pero ya hay datos, se siguen mostrando.
+  if (error && !reportes) {
     return (
       <>
         <PageHeader titulo="Reportes" />
@@ -28,7 +26,7 @@ export default function AdminReportes() {
     )
   }
 
-  if (cargando || !reportes) {
+  if (!reportes) {
     return (
       <>
         <PageHeader titulo="Reportes" />
@@ -61,7 +59,7 @@ export default function AdminReportes() {
           icon="swap_horiz"
           etiqueta="Solicitudes pendientes"
           valor={reportes.solicitudesPendientes}
-          hint={`${reportes.solicitudesAceptadas} aceptada(s) en curso`}
+          hint={`${reportes.solicitudesAceptadas} por entregar`}
           tono="aviso"
         />
         <Stat

@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import { prisma } from '../lib/prisma.js'
 import { firmarToken } from '../lib/jwt.js'
-import { requiereAuth } from '../middleware/auth.js'
+import { olvidarUsuario, requiereAuth } from '../middleware/auth.js'
 
 export const authRouter = Router()
 
@@ -127,6 +127,34 @@ authRouter.get('/me', requiereAuth, async (req, res, next) => {
       include: { tecnico: { include: { zona: true } } },
     })
     res.json({ ok: true, usuario: sinPassword(usuario) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Cambiar la contraseña con la sesión abierta (técnicos y administrador).
+authRouter.patch('/password', requiereAuth, async (req, res, next) => {
+  try {
+    const { actual, nueva } = req.body
+    if (typeof actual !== 'string' || typeof nueva !== 'string' || !actual || !nueva) {
+      return res.status(400).json({ ok: false, error: 'Faltan campos obligatorios.' })
+    }
+    if (nueva.length < 8) {
+      return res
+        .status(400)
+        .json({ ok: false, error: 'La contraseña debe tener al menos 8 caracteres.' })
+    }
+    const usuario = await prisma.usuario.findUnique({ where: { id: req.usuario.id } })
+    if (!(await bcrypt.compare(actual, usuario.passwordHash))) {
+      return res.status(400).json({ ok: false, error: 'La contraseña actual no es correcta.' })
+    }
+    await prisma.usuario.update({
+      where: { id: usuario.id },
+      // Un enlace de recuperación pedido antes deja de servir.
+      data: { passwordHash: await bcrypt.hash(nueva, 10), resetToken: null, resetTokenExp: null },
+    })
+    olvidarUsuario(usuario.id)
+    res.json({ ok: true })
   } catch (err) {
     next(err)
   }

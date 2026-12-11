@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { Icon } from './ui'
 import { sinMovimiento } from '../lib/movimiento'
 
@@ -7,6 +7,8 @@ import { sinMovimiento } from '../lib/movimiento'
 // La capa transparente que bloquea clics sí aparece al instante, para evitar
 // dobles envíos (p. ej. publicar dos veces el mismo repuesto).
 const RETRASO_MS = 250
+// Acciones cortas: mientras tanto basta el giro del botón y la barra superior.
+const RETRASO_CORTAS_MS = 2000
 const AVISO_LENTO_MS = 8000
 
 const RADIO = 34
@@ -65,6 +67,41 @@ function Anillo({ progreso, quieto }) {
   )
 }
 
+/** La foto se va revelando de abajo hacia arriba según lo que ya subió. */
+function FotoSubiendo({ carga, quieto }) {
+  const { foto, progreso, paso, listo } = carga
+  // Antes de subir no hay avance; en el último paso ya subió completa.
+  const avance = listo || paso >= 2 ? 100 : (progreso ?? 0)
+  return (
+    <div className="relative h-44 w-44 overflow-hidden rounded-xl bg-surface-container shadow-level2">
+      <img src={foto} alt="" className="h-full w-full object-cover opacity-40 grayscale" />
+      <motion.img
+        src={foto}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        initial={false}
+        animate={{ clipPath: `inset(${100 - avance}% 0% 0% 0%)` }}
+        transition={{ duration: quieto ? 0 : 0.35, ease: 'easeOut' }}
+      />
+      {!listo && typeof progreso !== 'number' && (
+        <span className="escaner absolute inset-x-0 top-0 h-1/3" aria-hidden="true" />
+      )}
+      {!listo && typeof progreso === 'number' && (
+        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#0f172a]/75 px-3 py-1 font-label-md text-label-md text-white tnum">
+          {progreso}%
+        </span>
+      )}
+      {listo && (
+        <span className="absolute inset-0 flex items-center justify-center bg-[#065f46]/35">
+          <span className="check-aparece flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#059669] shadow-level3">
+            <Icon name="check" size={40} />
+          </span>
+        </span>
+      )}
+    </div>
+  )
+}
+
 function Paso({ paso, estado, quieto }) {
   return (
     <motion.li
@@ -118,36 +155,46 @@ function Paso({ paso, estado, quieto }) {
 export default function PantallaCarga({ carga }) {
   // Cada acción monta su propio panel (key = id): los temporizadores y el
   // estado "visible"/"lento" empiezan de cero sin tener que reiniciarlos.
-  return carga ? <Panel key={carga.id} carga={carga} /> : null
+  return (
+    <AnimatePresence>{carga && <Panel key={carga.id} carga={carga} />}</AnimatePresence>
+  )
 }
 
 function Panel({ carga }) {
   const quieto = sinMovimiento()
+  const bloquea = useIsPresent() && !carga.listo
   const [visible, setVisible] = useState(false)
   const [lento, setLento] = useState(false)
 
   useEffect(() => {
-    const t1 = setTimeout(() => setVisible(true), RETRASO_MS)
+    const t1 = setTimeout(() => setVisible(true), carga.panel ? RETRASO_MS : RETRASO_CORTAS_MS)
     const t2 = setTimeout(() => setLento(true), AVISO_LENTO_MS)
     return () => {
       clearTimeout(t1)
       clearTimeout(t2)
     }
-  }, [])
+  }, [carga.panel])
 
   const pasoActual = carga.pasos[carga.paso]
 
   return (
-    <>
-      <div className="fixed inset-0 z-[120] cursor-wait" aria-hidden="true" />
-      <AnimatePresence>
+    <motion.div
+      className={`relative z-[120] ${bloquea ? '' : 'pointer-events-none'}`}
+      exit={{ opacity: 0 }}
+      transition={{ duration: quieto ? 0 : 0.2 }}
+    >
+      <div className="fixed inset-0 cursor-wait" aria-hidden="true" />
+      {!visible && (
+        <div className="fixed inset-x-0 top-0 h-[3px] overflow-hidden" aria-hidden="true">
+          <div className="barra-superior h-full w-1/3 rounded-full bg-primary-container" />
+        </div>
+      )}
         {visible && (
           <motion.div
             key="carga"
-            className="fixed inset-0 z-[121] flex items-center justify-center p-margin bg-[#0f172a]/45 backdrop-blur-[2px] cursor-wait"
+            className="fixed inset-0 flex items-center justify-center p-margin bg-[#0f172a]/45 backdrop-blur-[2px] cursor-wait"
             initial={quieto ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={quieto ? undefined : { opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
             <motion.div
@@ -156,10 +203,13 @@ function Panel({ carga }) {
               className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant/70 shadow-level3 px-space-xl py-space-xl flex flex-col items-center gap-space-lg text-center"
               initial={quieto ? false : { opacity: 0, scale: 0.92, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={quieto ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ type: 'spring', stiffness: 380, damping: 28 }}
             >
-              <Anillo progreso={carga.progreso} quieto={quieto} />
+              {carga.foto ? (
+                <FotoSubiendo carga={carga} quieto={quieto} />
+              ) : (
+                <Anillo progreso={carga.progreso} quieto={quieto} />
+              )}
 
               <div className="flex flex-col gap-space-xs">
                 <h2 className="font-headline-md text-headline-md text-on-surface">{carga.titulo}</h2>
@@ -172,7 +222,7 @@ function Panel({ carga }) {
                     exit={quieto ? undefined : { opacity: 0, y: -4 }}
                     transition={{ duration: 0.15 }}
                   >
-                    {pasoActual ? `${pasoActual.texto}…` : 'Un momento…'}
+                    {carga.listo ? '¡Listo!' : pasoActual ? `${pasoActual.texto}…` : 'Un momento…'}
                   </motion.p>
                 </AnimatePresence>
               </div>
@@ -191,7 +241,7 @@ function Panel({ carga }) {
               )}
 
               <AnimatePresence>
-                {lento && (
+                {lento && !carga.listo && (
                   <motion.p
                     className="font-body-sm text-body-sm text-outline flex items-center gap-space-xs"
                     initial={quieto ? false : { opacity: 0, height: 0 }}
@@ -205,7 +255,6 @@ function Panel({ carga }) {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
-    </>
+    </motion.div>
   )
 }

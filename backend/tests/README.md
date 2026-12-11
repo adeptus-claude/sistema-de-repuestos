@@ -11,7 +11,7 @@ npm run test:watch   # se vuelven a correr al guardar un archivo
 
 Desde la raíz del proyecto, `npm test` hace lo mismo.
 
-## Qué cubren (62 pruebas)
+## Qué cubren (103 pruebas)
 
 | Archivo | Qué prueba |
 |---|---|

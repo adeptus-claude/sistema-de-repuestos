@@ -242,7 +242,7 @@ export default function MiInventario() {
                       <span className="flex items-center gap-space-sm">
                         <Thumb categoriaId={p.categoriaId} imagenUrl={p.imagenUrl} size={36} />
                         <span className="min-w-0">
-                          <span className="block font-label-md text-label-md truncate max-w-[16rem]">
+                          <span className="block font-label-md text-label-md truncate max-w-[14rem]">
                             {p.nombre}
                           </span>
                           <span className="block font-label-sm text-label-sm text-outline tnum">
@@ -252,12 +252,12 @@ export default function MiInventario() {
                       </span>
                     </Td>
                     <Td>
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      <span className="block whitespace-normal font-body-sm text-body-sm text-on-surface-variant">
                         {categoriaPorId(p.categoriaId)?.nombre}
                       </span>
                     </Td>
                     <Td>
-                      <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                      <span className="block whitespace-normal font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
                         {p.marca} · {p.modelos.join(', ')}
                       </span>
                     </Td>
